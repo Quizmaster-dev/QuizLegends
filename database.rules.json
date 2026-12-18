@@ -1,0 +1,25 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        "peers": {
+          ".read": "auth != null",
+          "$peer": {
+            ".write": "auth != null && (data.exists() ? data.child('uid').val() === auth.uid && (!newData.exists() || newData.child('uid').val() === auth.uid) : newData.child('uid').val() === auth.uid)",
+            ".validate": "!newData.exists() || (newData.child('uid').isString() && $peer.length <= 40)"
+          }
+        }
+      }
+    },
+    "ranks": {
+      ".read": "auth != null",
+      ".indexOn": ["rt"],
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['n', 'rt', 'xp']) && newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('rt').isNumber() && newData.child('rt').val() >= 0 && newData.child('rt').val() <= 4000 && newData.child('xp').isNumber() && newData.child('xp').val() >= 0"
+      }
+    }
+  }
+}
