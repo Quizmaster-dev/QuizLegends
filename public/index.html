@@ -134,6 +134,7 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <p class="muted">Pick an in-game name and an avatar. Other players see these.</p>
   <div style="display:flex;justify-content:center;padding:6px 0" id="avPreview"></div>
   <div class="col"><label for="nameInput">In-game name</label><input type="text" id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. PopcornQueen"></div>
+  <p class="small muted" id="playerId" style="text-align:center"></p>
   <div class="col"><label>Avatar</label><div class="avgrid" id="avGrid"></div></div>
   <div class="row">
     <label class="btn ghost" style="flex:1;color:var(--text);font-size:15px" for="photoInput"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Use my own photo</label>
@@ -159,6 +160,7 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <div class="bar"><div id="homeBar" style="width:0"></div></div>
     <span class="small muted" id="homeNext"></span>
   </div>
+  <button class="btn ghost hide" id="modBtn" style="color:#FF8A5B">Moderation <span id="modCount"></span></button>
   <button class="card row" id="rankCard" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;gap:14px">
     <span id="homeEmb"></span>
     <span class="col" style="gap:2px;flex:1;min-width:0"><span class="small muted">Your rank</span><span class="disp" style="font-size:19px;font-weight:700" id="homeTier"></span><span class="small muted" id="homeRankNote"></span></span>
@@ -205,6 +207,16 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <p class="small muted" style="text-align:center">Earn coins by answering right: 5 per correct answer, plus 50 for winning an online game.</p>
 </section>
 
+<!-- MODERATION (owner) -->
+<section class="screen" id="s-mod">
+  <div class="row"><button class="iconbtn" data-go="home" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Moderation</h1></div>
+  <p class="small muted">Reports from players. Banning stops a player from joining online games and hides their chat for everyone.</p>
+  <h2>Reports</h2>
+  <div class="col" style="gap:10px" id="modReports"></div>
+  <h2>Banned players</h2>
+  <div class="col" style="gap:8px" id="modBans"></div>
+</section>
+
 <!-- RANKS -->
 <section class="screen" id="s-ranks">
   <div class="row"><button class="iconbtn" data-go="home" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Leaderboard</h1></div>
@@ -230,6 +242,11 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <div class="col" style="gap:8px"><label id="catLabel">Category</label>
     <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-labelledby="catLabel" id="catSeg">
       <button data-cat="mix">Mixed</button><button data-cat="movies">Movies</button><button data-cat="music">Music</button><button data-cat="food">Food</button>
+    </div>
+  </div>
+  <div class="col" style="gap:8px"><label id="chatLabel">Chat</label>
+    <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-labelledby="chatLabel" id="cmSeg">
+      <button data-cm="all">Everyone</button><button data-cm="quick">Quick replies</button><button data-cm="off">Off</button>
     </div>
   </div>
   <div class="col" style="gap:8px"><label id="lenLabel">Questions</label>
@@ -355,6 +372,13 @@ const BGS = {
   bg_stage:{n:'Concert Stage',$:700,svg:()=>`<rect width="390" height="844" fill="#0B0912"/><g opacity=".22"><polygon points="40,-10 -60,700 110,700" fill="#8B7CFF"/><polygon points="150,-10 60,700 230,700" fill="#FF8A5B"/><polygon points="240,-10 160,700 330,700" fill="#3DD9A0"/><polygon points="350,-10 280,700 450,700" fill="#F5B841"/></g>${starsSvg(40,9,'#F5B841',1.8)}${crowd()}`}
 };
 const FRAME_LIST = ['fr_none', ...Object.keys(FRAMES)], NC_LIST = ['nc_none', ...Object.keys(NCOL)];
+// ---------- word filter: English and Norwegian swear words and slurs ----------
+// Stems match the start of a word; exact words must match the whole word.
+const BAD_STEMS = ['fuck','fuk','fck','phuck','shit','sh1t','cunt','bitch','biatch','whore','slut','faggot','fagg','retard','nigg','nigga','pussy','wank','twat','bastard','motherf','asshole','arsehole','dickhead','cocksuck','jerkoff','rapist','pedo','paedo','faen','fitte','jævl','jaevl','javla','pikk','neger','kukk','hoora','horunge','helvetes','satans','kuksug','nazi','hitler','kkk'];
+const BAD_WORDS = ['fag','fags','cock','cocks','dick','dicks','kuk','hore','horer','rape','kys','cum','tits','pis','pule','knull','knulle','ræv','ræva','homse','tard','spast'];
+function filterKey(w){ return w.toLowerCase().replace(/[4@]/g,'a').replace(/3/g,'e').replace(/[1!|]/g,'i').replace(/0/g,'o').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/(.)\1{2,}/g,'$1$1'); }
+function isBad(w){ const k = filterKey(w), k1 = k.replace(/(.)\1+/g,'$1'); return BAD_WORDS.includes(k) || BAD_WORDS.includes(k1) || BAD_STEMS.some(s=>k.startsWith(s) || k1.startsWith(s)); }
+function filterText(s){ return s.replace(/[\p{L}\p{N}@$!|]+/gu, w => isBad(w) ? '*'.repeat(Math.min(w.length, 8)) : w); }
 function nameCss(av){ const c = av && typeof av === 'object' && typeof av.nc === 'string' && Object.prototype.hasOwnProperty.call(NCOL, av.nc) ? NCOL[av.nc] : null; return c ? c.css : ''; }
 const BADGES = {
   perfect:{n:'Perfect round',d:'Every answer right in one game',c:'#3DD9A0',s:'<circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-7"/>'},
@@ -384,7 +408,8 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='bl
 function rnd(){ return Math.floor(Math.random()*2e9)+1; }
 function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function shuffle(arr, r=Math.random){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function cleanName(n){ return (typeof n==='string'?n:'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim().slice(0,16) || 'Player'; }
+function cleanName(n){ return filterText(cleanNameRaw(n)); }
+function cleanNameRaw(n){ return (typeof n==='string'?n:'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim().slice(0,16) || 'Player'; }
 function cleanAv(av){
   if (!av || typeof av !== 'object') return {p:'reel'};
   let o = {p:'reel'};
@@ -451,6 +476,7 @@ let draftAv = P.av;
 function profileAvIds(){ return FREE_AV.concat(Object.keys(AV).filter(id=>!FREE_AV.includes(id) && P.owned.includes(id))); }
 function keepLook(base){ const o = Object.assign({}, base); if (P.av.fr) o.fr = P.av.fr; if (P.av.nc) o.nc = P.av.nc; return o; }
 function renderProfile(){
+  $('#playerId').textContent = UID ? `Player ID: ${UID}` : '';
   $('#nameInput').value = P.name;
   draftAv = P.av;
   $('#profileBack').classList.toggle('hide', !P.name);
@@ -483,6 +509,7 @@ $('#photoInput').addEventListener('change', e=>{
 });
 $('#saveProfile').addEventListener('click', ()=>{
   const n = $('#nameInput').value; if (!n.trim()){ toast('Pick an in-game name first.'); $('#nameInput').focus(); return; }
+  if (cleanName(n) !== cleanNameRaw(n)){ toast('That name is not allowed. Please pick another one.'); $('#nameInput').focus(); return; }
   P.name = cleanName(n); P.av = cleanAv(draftAv); saveP();
   if (R) pres({n:P.name, av:P.av});
   if (CR) chatPres();
@@ -535,7 +562,7 @@ const unsubs = [];
 function pres(patch){ if (!R) return; R.presence(patch).catch(e=>{ if (e && e.code === 'invalid_argument' && P.av.img){ R.presence(Object.assign({}, patch, {av:{p:'star'}})).catch(()=>{}); toast('Your photo is too big to share right now, so others see a star.'); } }); }
 function peersList(){
   if (mode === 'solo') return [{peer:'me', sameTab:true, presence:{n:P.name, av:P.av, t:0}}];
-  return R ? R.peers().filter(p=>p.kind==='viewer') : [];
+  return R ? R.peers().filter(p=>p.kind==='viewer' && !blockedPeer(p)) : [];
 }
 function presOf(peer){ const p = peersList().find(x=>x.peer===peer); return p ? (p.presence||{}) : null; }
 function byJoin(list){ return list.slice().sort((a,b)=>((+a.presence.t||0)-(+b.presence.t||0)) || (a.peer<b.peer?-1:1)); }
@@ -545,6 +572,8 @@ function num(x, lo, hi, d){ x = Number(x); return Number.isFinite(x) ? Math.min(
 function cleanG(g){
   if (!g || typeof g !== 'object') return null;
   const o = {e:num(g.e,0,3e9,0), h:num(g.h,0,1e6,0), ph:PH.includes(g.ph)?g.ph:'lobby', cat:CATS.includes(g.cat)?g.cat:'mix', n:[5,10,15].includes(g.n)?g.n:10};
+  o.cm = ['all','quick','off'].includes(g.cm) ? g.cm : 'all';
+  o.kick = Array.isArray(g.kick) ? g.kick.filter(x=>typeof x === 'string' && x.length < 80).slice(-30) : [];
   if (o.ph === 'lobby') return o;
   o.ids = Array.isArray(g.ids) ? g.ids.slice(0,15).map(i=>num(i,0,BANK.length-1,0)|0) : [];
   if (!o.ids.length) return null;
@@ -585,11 +614,11 @@ function publish(){
   if (mode === 'room') pres({host:true, g});
   applyG(g, true);
 }
-function newLobby(prev){ return {e:rnd(), h:prev ? prev.h : 1, ph:'lobby', cat:prev ? prev.cat : 'mix', n:prev ? prev.n : 10}; }
+function newLobby(prev){ return {e:rnd(), h:prev ? prev.h : 1, ph:'lobby', cat:prev ? prev.cat : 'mix', n:prev ? prev.n : 10, cm:prev && prev.cm ? prev.cm : 'all', kick:prev && prev.kick ? prev.kick.slice() : []}; }
 function startGame(){
   if (!iAmHost) return;
   const ps = byJoin(peersList()).slice(0, MAXP);
-  G = {e:rnd(), h:G.h, ph:'q', cat:G.cat, n:G.n, ids:pickIds(G.cat, G.n), qi:0, pl:ps.map(p=>p.peer),
+  G = {e:rnd(), h:G.h, ph:'q', cat:G.cat, n:G.n, cm:G.cm || 'all', kick:(G.kick || []).slice(), ids:pickIds(G.cat, G.n), qi:0, pl:ps.map(p=>p.peer),
        nm:Object.fromEntries(ps.map(p=>[p.peer, cleanName(p.presence.n)])), rt:Object.fromEntries(ps.map(p=>[p.peer, Math.round(num(p.presence.rt,0,4000,1000))])), sc:{}, st:{}, mx:{}, cnt:{}, fast:{}, rc:{}};
   qStart = Date.now(); publish();
 }
@@ -642,7 +671,7 @@ function sync(){
   if (hb){
     lastHostSeen = now;
     if (iAmHost && hb.peer !== myPeer){ iAmHost = false; pres({host:null, g:null}); }
-    if (!iAmHost){ const g = cleanG(hb.g); if (g && JSON.stringify(g) !== JSON.stringify(lastApplied)) applyG(g, false); }
+    if (!iAmHost){ const g = cleanG(hb.g); if (g && JSON.stringify(g) !== JSON.stringify(lastApplied)) applyG(g, false); if (g && g.kick.some(k=>k === myPeer || (UID && k === UID))){ leave(); toast('The host removed you from that game.'); return; } }
   } else if (!iAmHost && now - lastHostSeen > 3500){
     const present = byJoin(peersList());
     let cand = (G && G.ph !== 'lobby') ? G.pl.filter(p=>present.some(x=>x.peer===p)) : [];
@@ -699,18 +728,22 @@ function renderLobby(){
       h('span', {class:'col', style:'flex:1;gap:2px;min-width:0'}, h('span', {class:'nm', style:nameCss(pr.av)}, pr.n ? cleanName(pr.n) : 'Joining…'),
         h('span', {class:'small muted row', style:'gap:4px'}, emblem(num(pr.rt,0,4000,1000), 16), `${tierOf(num(pr.rt,0,4000,1000)).n} · ${Math.round(num(pr.rt,0,4000,1000))}`)),
       p.peer === hostPeer && !solo ? h('span', {class:'tag', style:'background:#2A2012;color:#F5B841'}, 'Host') : null,
-      p.sameTab ? h('span', {class:'tag', style:'background:#241D33;color:#B9AFFF'}, 'You') : null));
+      p.sameTab ? h('span', {class:'tag', style:'background:#241D33;color:#B9AFFF'}, 'You') : null,
+      iAmHost && !solo && !p.sameTab ? h('button', {class:'tag', style:`border:1px solid #3A3150;background:${kickArm.peer === p.peer && Date.now() - kickArm.t < 4000 ? '#FF6B6B;color:#0E0B14' : 'transparent;color:#A49DB5'};cursor:pointer;min-height:32px`, 'aria-label':`Remove ${cleanName(pr.n)} from the game`, onclick:()=>kickTap(p)}, kickArm.peer === p.peer && Date.now() - kickArm.t < 4000 ? 'Remove?' : 'Remove') : null));
   }
   if (ps.length > MAXP) seats.append(h('p', {class:'small muted'}, `${ps.length - MAXP} watching (the game has room for ${MAXP} players)`));
   const g = G || newLobby();
   document.querySelectorAll('#catSeg button').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.cat===g.cat)); b.disabled = !iAmHost; });
   document.querySelectorAll('#lenSeg button').forEach(b=>{ b.setAttribute('aria-pressed', String(+b.dataset.n===g.n)); b.disabled = !iAmHost; });
+  document.querySelectorAll('#cmSeg button').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.cm===(g.cm||'all'))); b.disabled = !iAmHost; });
+  $('#cmSeg').parentElement.classList.toggle('hide', solo);
   $('#startBtn').classList.toggle('hide', !iAmHost);
   $('#startBtn').textContent = solo || ps.length < 2 ? (solo ? 'Start' : 'Start without others') : `Start with ${Math.min(ps.length, MAXP)} players`;
   $('#waitHost').classList.toggle('hide', iAmHost);
 }
 document.querySelectorAll('#catSeg button').forEach(b=>b.addEventListener('click', ()=>{ if (!iAmHost) return; G.cat = b.dataset.cat; publish(); }));
 document.querySelectorAll('#lenSeg button').forEach(b=>b.addEventListener('click', ()=>{ if (!iAmHost) return; G.n = +b.dataset.n; publish(); }));
+document.querySelectorAll('#cmSeg button').forEach(b=>b.addEventListener('click', ()=>{ if (!iAmHost) return; G.cm = b.dataset.cm; publish(); }));
 $('#startBtn').addEventListener('click', startGame);
 
 // ---------- game ----------
@@ -871,6 +904,7 @@ $('#againBtn').addEventListener('click', ()=>{ if (!iAmHost) return; G = newLobb
 async function enterRoom(c, asHost){
   if (!roomNS) return;
   if (!P.name){ renderProfile(); show('profile'); return; }
+  if (UID && BANNED.has(UID)){ toast('Your account is blocked from online games.'); return; }
   $('#createBtn').disabled = $('#joinBtn').disabled = $('#joinGo').disabled = true;
   try { R = await roomNS.join('mmt-' + c.toLowerCase()); }
   catch(e){ toast('Could not join right now. Try again in a moment.'); $('#createBtn').disabled = $('#joinBtn').disabled = false; checkCode(); return; }
@@ -981,6 +1015,7 @@ $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
   let db = null, user = null;
   try { if (window.claude && typeof claude.use === 'function'){ [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); } } catch(e){}
   try { if (user) UID = await user.id(); } catch(e){}
+  try { IS_MOD = !!(user && (await user.canEdit())); } catch(e){ IS_MOD = false; }
   if (!db || !UID){ renderRankCard(); return; }
   DB = db;
   try { myRef = DB.doc('ranks/' + UID); } catch(e){ myRef = null; }
@@ -1003,6 +1038,13 @@ $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
   } catch(e){}
   if (screen === 'home') renderHome(); else renderRankCard();
   const timer = setTimeout(()=>{ if (!rankDocs){ rankErr = 'The leaderboard is taking a while to load.'; if (screen === 'ranks') renderRanks(); } }, 10000);
+  if (IS_MOD){ $('#modBtn').classList.remove('hide'); $('#modBtn').addEventListener('click', openMod); }
+  DB.collection('bans').limit(1000).onSnapshot(s=>{
+    BANNED.clear(); banDocs = new Map();
+    for (const d of s.docs) if (d.exists){ BANNED.add(d.id); const v = d.data() || {}; banDocs.set(d.id, {n:cleanName(v.n)}); }
+    if (UID && BANNED.has(UID)){ $('#mpNote').textContent = 'Your account is blocked from online games because of reports. Solo practice still works.'; $('#createBtn').disabled = $('#joinBtn').disabled = true; if (mode === 'room') leave(); }
+    if (screen === 'mod') renderMod(); if (chatOpen) renderChat();
+  }, ()=>{});
   DB.collection('ranks').limit(500).onSnapshot(s=>{
     clearTimeout(timer); rankErr = '';
     rankDocs = s.docs.filter(d=>d.exists).map(d=>cleanRank(d.id, d.data()));
@@ -1081,6 +1123,80 @@ $('#shopBtn').addEventListener('click', ()=>openShop(null, 'home'));
 $('#finalShop').addEventListener('click', ()=>openShop(null, 'final'));
 applyBg();
 
+// ---------- moderation: mute, report, remove, ban ----------
+let reportChain = Promise.resolve(), chatMenu = null, kickArm = {peer:null, t:0}, IS_MOD = false, reportDocs = null, banDocs = new Map();
+const BANNED = new Set();
+if (!Array.isArray(P.muted)) P.muted = [];
+function muteKey(m){ return m.by || ('peer:' + m.peer); }
+function isMuted(m){ return P.muted.includes(muteKey(m)); }
+function toggleMute(m){ const k = muteKey(m); if (P.muted.includes(k)) P.muted = P.muted.filter(x=>x !== k); else { P.muted.push(k); P.muted = P.muted.slice(-200); toast(`${m.name} is muted for you.`); } saveP(); }
+function blockedPeer(p){ return !!(p.by && BANNED.has(p.by)) || !!(G && G.kick && (G.kick.includes(p.peer) || (p.by && G.kick.includes(p.by)))); }
+function visibleMsg(m){
+  if (m.mine) return true;
+  if (G && G.cm === 'off') return false;
+  if (G && G.cm === 'quick' && !QUICK.includes(m.x)) return false;
+  return !isMuted(m) && !blockedPeer(m);
+}
+function reportMsg(m){
+  if (!isMuted(m)) toggleMute(m);
+  if (!DB || !UID){ toast(`${m.name} is muted. Reports need a connection to the server.`); return; }
+  // each player keeps their own reports in reports/<their id>; only moderators can read them all
+  const ref = DB.doc('reports/' + UID), item = {target:m.by || '', name:m.name, text:m.x.slice(0,140), room:code, t:Date.now()};
+  reportChain = reportChain.then(async ()=>{
+    const snap = await ref.get(), old = snap.exists && Array.isArray((snap.data() || {}).items) ? snap.data().items : [];
+    await ref.set({items: old.slice(-19).concat([item])});
+  }).then(()=>toast(`Thanks. ${m.name} is muted and the report was sent for review.`))
+    .catch(()=>toast(`${m.name} is muted, but the report could not be sent.`));
+}
+function kickIds(ids){ if (!iAmHost || !G) return; G.kick = (G.kick || []).concat(ids.filter(Boolean)).slice(-30); publish(); }
+function kickTap(p){
+  if (kickArm.peer !== p.peer || Date.now() - kickArm.t > 4000){ kickArm = {peer:p.peer, t:Date.now()}; renderLobby(); return; }
+  kickArm = {peer:null, t:0}; kickIds([p.peer, p.by]); toast(`${cleanName((p.presence||{}).n)} was removed from the game.`);
+}
+function renderMod(){
+  const list = $('#modReports'); list.replaceChildren();
+  if (!reportDocs) list.append(h('p', {class:'small muted'}, 'Loading reports…'));
+  else if (!reportDocs.length) list.append(h('p', {class:'small muted'}, 'No open reports.'));
+  for (const r of reportDocs || []){
+    const banned = r.target && BANNED.has(r.target);
+    list.append(h('div', {class:'card col', style:'gap:8px'},
+      h('div', {class:'between'}, h('b', {}, r.name), h('span', {class:'small muted'}, new Date(r.t).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}))),
+      h('p', {style:'word-break:break-word'}, `“${r.text}”`),
+      h('span', {class:'small muted'}, `Game ${r.room || '?'} · player ID ${r.target || 'unknown'}`),
+      h('div', {class:'row', style:'gap:8px'},
+        r.target ? h('button', {class:'btn', style:`flex:1;min-height:44px;${banned ? 'background:#241D33;color:#B9AFFF' : 'background:#FF6B6B;color:#0E0B14'}`, onclick:()=>banTarget(r, !banned)}, banned ? 'Unban' : 'Ban player') : null,
+        h('button', {class:'btn ghost', style:'flex:1;min-height:44px', onclick:()=>dismissReport(r)}, 'Dismiss'))));
+  }
+  const bl = $('#modBans'); bl.replaceChildren();
+  if (!banDocs.size) bl.append(h('p', {class:'small muted'}, 'Nobody is banned.'));
+  for (const [id, b] of banDocs) bl.append(h('div', {class:'rrow'}, h('span', {class:'col', style:'flex:1;gap:2px;min-width:0'}, h('b', {class:'nm'}, b.n), h('span', {class:'small muted', style:'word-break:break-all'}, id)),
+    h('button', {class:'btn ghost', style:'min-height:44px', onclick:()=>banTarget({target:id, name:b.n}, false)}, 'Unban')));
+}
+function dismissReport(r){
+  const ref = DB.doc('reports/' + r.from);
+  ref.get().then(snap=>{
+    const items = snap.exists && Array.isArray((snap.data() || {}).items) ? snap.data().items : [];
+    const left = items.filter(v=>!(v && v.t === r.t && v.target === r.target));
+    return left.length ? ref.set({items:left}) : ref.delete();
+  }).catch(()=>toast('Could not dismiss right now.'));
+}
+function banTarget(r, ban){
+  const ref = DB.doc('bans/' + r.target);
+  (ban ? ref.set({n:cleanName(r.name), t:Date.now(), why:(r.text || '').slice(0,140)}) : ref.delete())
+    .then(()=>toast(ban ? `${r.name} is banned from online games.` : `${r.name} is unbanned.`)).catch(()=>toast('That did not work. Check that you are signed in as the owner.'));
+}
+let modUnsub = null;
+function openMod(){
+  show('mod'); renderMod();
+  if (!modUnsub && DB) modUnsub = DB.collection('reports').limit(200).onSnapshot(s=>{
+    reportDocs = [];
+    for (const d of s.docs){ if (!d.exists) continue; const items = (d.data() || {}).items; if (!Array.isArray(items)) continue;
+      for (const v of items) if (v && typeof v === 'object') reportDocs.push({from:d.id, name:cleanName(v.name), text:filterText(cleanText(v.text)), room:typeof v.room === 'string' ? v.room.slice(0,8) : '', target:typeof v.target === 'string' ? v.target.slice(0,128) : '', t:num(v.t,0,1e15,0)}); }
+    reportDocs.sort((a,b)=>b.t-a.t);
+    if (screen === 'mod') renderMod();
+  }, ()=>{ reportDocs = []; if (screen === 'mod') renderMod(); });
+}
+
 // ---------- chat (a second named room, messages kept in each player's presence) ----------
 let CR = null, chatOpen = false, unread = 0, msgSeq = 0, myMsgs = [];
 const chatSeen = new Map();
@@ -1090,14 +1206,14 @@ function chatPres(){ if (CR) CR.presence({n:P.name, av:P.av.img ? Object.assign(
 async function joinChat(c){
   try { CR = await roomNS.join('mmt-' + c.toLowerCase() + '-chat'); } catch(e){ CR = null; updateFab(); return; }
   if (mode !== 'room' || code !== c){ CR.leave().catch(()=>{}); CR = null; return; }
-  unsubs.push(CR.onPeers(ch=>{ for (const p of ch.peers){ if (!p.sameTab && p.kind === 'viewer') ingest(p.peer, (p.presence||{}).n, (p.presence||{}).m, false); } }, ()=>{}));
+  unsubs.push(CR.onPeers(ch=>{ for (const p of ch.peers){ if (!p.sameTab && p.kind === 'viewer') ingest(p.peer, (p.presence||{}).n, (p.presence||{}).m, false, p.by || null); } }, ()=>{}));
   chatPres(); updateFab();
 }
 function leaveChat(){
   if (CR){ const c = CR; c.presence({m:null}).catch(()=>{}); setTimeout(()=>c.leave().catch(()=>{}), 150); }
   CR = null; chatSeen.clear(); myMsgs = []; unread = 0; closeChat(); updateFab();
 }
-function ingest(peer, name, arr, mine){
+function ingest(peer, name, arr, mine, by){
   if (!Array.isArray(arr)) return;
   let fresh = null;
   for (const m of arr.slice(-12)){
@@ -1105,45 +1221,67 @@ function ingest(peer, name, arr, mine){
     const i = Math.floor(num(m.i,0,1e9,-1)), t = num(m.t,0,1e15,0), x = cleanText(m.x);
     if (i < 0 || !x) continue;
     const k = peer + ':' + i; if (chatSeen.has(k)) continue;
-    const e = {peer, name:cleanName(name), t:Math.min(t, Date.now()), x, mine};
+    const e = {peer, by, name:cleanName(name), t:Math.min(t, Date.now()), x:filterText(x), mine};
     chatSeen.set(k, e); if (!mine) fresh = e;
   }
   while (chatSeen.size > 120) chatSeen.delete(chatSeen.keys().next().value);
-  if (fresh && !chatOpen){ unread++; peek(fresh); }
+  if (fresh && !chatOpen && visibleMsg(fresh)){ unread++; peek(fresh); }
   updateFab(); if (chatOpen) renderChat();
 }
+const sentAt = [];
 function sendChat(text){
-  text = cleanText(text); if (!text || !CR) return;
+  text = filterText(cleanText(text)); if (!text || !CR) return;
+  if (G && G.cm === 'off') return;
+  if (G && G.cm === 'quick' && !QUICK.includes(text)){ toast('The host set chat to quick replies only.'); return; }
+  const now = Date.now(); while (sentAt.length && now - sentAt[0] > 10000) sentAt.shift();
+  if (sentAt.length >= 5){ toast('Slow down a little: max 5 messages per 10 seconds.'); return; }
+  const lastMine = myMsgs[myMsgs.length-1]; if (lastMine && lastMine.x === text && now - lastMine.t < 8000) return;
+  sentAt.push(now);
   myMsgs.push({i:++msgSeq, t:Date.now(), x:text}); myMsgs = myMsgs.slice(-8);
   while (JSON.stringify(myMsgs).length > 2600) myMsgs.shift();
   chatPres(); ingest('me-' + (myPeer || 'x'), P.name, [myMsgs[myMsgs.length-1]], true); renderChat();
 }
 function renderChat(){
   const box = $('#msgs'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-  const list = [...chatSeen.values()].sort((a,b)=>a.t-b.t).slice(-80);
+  const all = [...chatSeen.values()].sort((a,b)=>a.t-b.t).slice(-80), list = all.filter(visibleMsg), hidden = all.length - list.length;
   box.replaceChildren();
-  if (!list.length) box.append(h('p', {class:'small muted', style:'text-align:center;margin:auto 0'}, 'No messages yet. Say hi!'));
+  $('#chatForm').classList.toggle('hide', !!G && G.cm === 'quick');
+  if (G && G.cm === 'quick') box.append(h('p', {class:'small muted', style:'text-align:center'}, 'The host set chat to quick replies only.'));
+  if (hidden) box.append(h('p', {class:'small muted', style:'text-align:center'}, `${hidden} message${hidden === 1 ? '' : 's'} hidden (muted, removed or not allowed)`));
+  if (!list.length && !hidden) box.append(h('p', {class:'small muted', style:'text-align:center;margin:auto 0'}, 'No messages yet. Say hi!'));
   for (const m of list){
     const pr = m.mine ? null : presOf(m.peer);
     box.append(h('div', {class:'msg' + (m.mine ? ' mine' : '')},
       m.mine ? null : avatar(pr ? pr.av : null, 28),
-      h('div', {class:'bubble'}, m.mine ? null : h('span', {class:'who', style:nameCss(pr ? pr.av : null)}, pr && pr.n ? cleanName(pr.n) : m.name), m.x)));
+      m.mine ? h('div', {class:'bubble'}, m.x) : h('button', {class:'bubble', style:'text-align:left;font:inherit;color:inherit;cursor:pointer', 'aria-label':`Message from ${pr && pr.n ? cleanName(pr.n) : m.name}: ${m.x}. Tap for options`, onclick:()=>{ chatMenu = m; renderChat(); }},
+        h('span', {class:'who', style:nameCss(pr ? pr.av : null)}, pr && pr.n ? cleanName(pr.n) : m.name), m.x)));
+  }
+  if (chatMenu){
+    const m = chatMenu, muted = isMuted(m);
+    box.append(h('div', {class:'card col', style:'gap:8px;border-color:#3A3150'},
+      h('span', {class:'small muted'}, `${m.name}: “${m.x}”`),
+      h('div', {class:'row', style:'gap:8px;flex-wrap:wrap'},
+        h('button', {class:'btn ghost', style:'min-height:44px;flex:1', onclick:()=>{ toggleMute(m); chatMenu = null; renderChat(); }}, muted ? 'Unmute' : 'Mute'),
+        h('button', {class:'btn ghost', style:'min-height:44px;flex:1;color:#FF8A5B', onclick:()=>{ reportMsg(m); chatMenu = null; renderChat(); }}, 'Report'),
+        iAmHost && mode === 'room' ? h('button', {class:'btn ghost', style:'min-height:44px;flex:1;color:#FF6B6B', onclick:()=>{ kickIds([m.peer, m.by]); toast(`${m.name} was removed from the game.`); chatMenu = null; renderChat(); }}, 'Remove') : null,
+        h('button', {class:'btn ghost', style:'min-height:44px;flex:1', onclick:()=>{ chatMenu = null; renderChat(); }}, 'Cancel'))));
   }
   if (atEnd || list.length && list[list.length-1].mine) box.scrollTop = box.scrollHeight;
 }
 function peek(m){
+  if (G && G.cm === 'off') return;
   const p = $('#chatPeek'); p.replaceChildren(h('b', {}, m.name + ': '), m.x); p.style.display = 'block';
   clearTimeout(peek._t); peek._t = setTimeout(()=>p.style.display = 'none', 3500);
 }
 function updateFab(){
-  const on = mode === 'room' && !!CR && ['lobby','game','final'].includes(screen);
+  const on = mode === 'room' && !!CR && ['lobby','game','final'].includes(screen) && !(G && G.cm === 'off');
   $('#chatFab').classList.toggle('hide', !on); document.body.classList.toggle('hasfab', on);
   if (!on) $('#chatPeek').style.display = 'none';
   $('#chatDot').classList.toggle('hide', !unread); $('#chatDot').textContent = unread > 9 ? '9+' : unread;
   $('#chatFab').setAttribute('aria-label', unread ? `Open game chat, ${unread} new` : 'Open game chat');
 }
 function openChat(){ chatOpen = true; unread = 0; $('#chatSheet').classList.add('on'); $('#chatPeek').style.display = 'none'; renderChat(); updateFab(); $('#msgs').scrollTop = $('#msgs').scrollHeight; setTimeout(()=>$('#chatInput').focus(), 50); }
-function closeChat(){ chatOpen = false; $('#chatSheet').classList.remove('on'); }
+function closeChat(){ chatOpen = false; chatMenu = null; $('#chatSheet').classList.remove('on'); }
 $('#chatFab').addEventListener('click', openChat);
 $('#chatClose').addEventListener('click', ()=>{ closeChat(); $('#chatFab').focus(); });
 $('#chatSheet').addEventListener('click', e=>{ if (e.target === $('#chatSheet')) closeChat(); });

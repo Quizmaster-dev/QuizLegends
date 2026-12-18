@@ -3,7 +3,7 @@
 // this file provides that interface on top of Firebase.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getDatabase, ref, set, get, onValue, onDisconnect, remove, query, limitToLast, serverTimestamp }
+import { getDatabase, ref, set, get, push, onValue, onDisconnect, remove, query, limitToLast, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
 const done = v => window.__fb && window.__fb.resolve(v);
@@ -65,6 +65,7 @@ function makeRoom(db, uid, tab){
 }
 
 // ---------- documents: used for the leaderboard (ranks/<uid>) ----------
+function mapErr(e){ return err(/permission/i.test(String(e && e.message)) ? 'invalid_argument' : 'unavailable', String(e && e.message)); }
 function makeDb(db){
   const snapOf = s => ({ exists: s.exists(), data: () => s.exists() ? s.val() : undefined, metadata: {fromCache:false, hasPendingWrites:false} });
   return {
@@ -72,11 +73,13 @@ function makeDb(db){
       const r = ref(db, path);
       return {
         get: async () => snapOf(await get(r)),
-        set: async data => { try { await set(r, plain(data)); } catch (e) { throw err(/permission/i.test(String(e && e.message)) ? 'invalid_argument' : 'unavailable', String(e && e.message)); } }
+        set: async data => { try { await set(r, plain(data)); } catch (e) { throw mapErr(e); } },
+        delete: async () => { try { await remove(r); } catch (e) { throw mapErr(e); } }
       };
     },
     collection(path){
-      return { limit(n){ return { onSnapshot(next, onErr){
+      return { add: async data => { try { return await push(ref(db, path), plain(data)); } catch (e) { throw mapErr(e); } },
+        limit(n){ return { onSnapshot(next, onErr){
         return onValue(query(ref(db, path), limitToLast(n)), s => {
           const v = s.val() || {};
           next({ docs: Object.entries(v).map(([id, d]) => ({ id, exists: true, data: () => d })), metadata: {fromCache:false} });
@@ -97,7 +100,9 @@ function makeDb(db){
     const user = auth.currentUser || (await signInAnonymously(auth)).user;
     const db = getDatabase(app);
     const tab = 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-    done({ room: makeRoom(db, user.uid, tab), db: makeDb(db), user: { id: async () => user.uid } });
+    // Moderators: add your Player ID under "admins" in the Realtime Database (see README).
+    const isAdmin = async () => { try { return (await get(ref(db, 'admins/' + user.uid))).exists(); } catch (e) { return false; } };
+    done({ room: makeRoom(db, user.uid, tab), db: makeDb(db), user: { id: async () => user.uid, canEdit: isAdmin, isOwner: isAdmin } });
   } catch (e) {
     console.error('Firebase start failed', e); done(null);
   }
