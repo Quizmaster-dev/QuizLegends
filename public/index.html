@@ -87,6 +87,10 @@ input.code{font:800 30px 'Bricolage Grotesque',sans-serif;letter-spacing:.3em;te
 #shopGrid .item[aria-pressed=true]{border:2px solid var(--gold)}
 #shopGrid .item .nm{font-size:13px;font-weight:600}
 #catSeg{row-gap:6px}
+.adov{position:fixed;inset:0;z-index:9999;background:rgba(6,4,14,.94);display:flex;align-items:center;justify-content:center;padding:24px}
+.adov.hide{display:none}
+.adbox{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 22px;border-radius:22px;background:linear-gradient(160deg,#2B1F55,#141026);border:1.5px dashed rgba(255,255,255,.35);color:#fff;text-align:center}
+.adbox .btn{width:100%}
 #modeSeg button{font-size:13px;padding:0 4px}
 .seat.sm{min-height:56px;padding:6px 12px}
 .rsrow{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:14px;background:rgba(20,14,36,.72);border:1px solid rgba(255,255,255,.1)}
@@ -452,6 +456,7 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
 </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<div class="adov hide" id="adOverlay" role="dialog" aria-modal="true" aria-labelledby="adTitle"><div class="adbox"><span class="small" style="letter-spacing:.12em;opacity:.7">ADVERTISEMENT · TEST</span><b id="adTitle" class="disp" style="font-size:24px">Your ad would show here</b><span class="small muted" style="text-align:center">This is a test ad. Real ads appear once AdSense or AdMob is connected.</span><button class="btn gold" id="adClose" disabled>Close in 5</button></div></div>
 <button class="fab hide" id="chatFab" aria-label="Open game chat"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="dot hide" id="chatDot"></span></button>
 <div class="peek" id="chatPeek" aria-hidden="true"></div>
 <div class="sheet" id="chatSheet" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
@@ -699,7 +704,64 @@ const SFX = {
 };
 function soundOn(){ return typeof P === 'undefined' || P.sound !== false; }
 function buzz(p){ try { if (soundOn() && navigator.vibrate) navigator.vibrate(p); } catch(e){} }
-function sfx(n){ if (!soundOn()) return; try { SFX[n](); } catch(e){} }
+// ---------- full-screen ads (interstitials) ----------
+// Change these settings to control ads. Real ads stay off until an ID is filled in.
+const ADS = {
+  every: 2,            // show an ad after every Nth finished game
+  freeGames: 3,        // no ads during a player's first N games
+  minGapMin: 3,        // at least this many minutes between two ads
+  adsensePubId: '',    // web: your AdSense publisher ID, e.g. 'ca-pub-1234567890123456'
+  admobUnitId: '',     // app: your AdMob interstitial ad unit ID
+  testAds: true        // true = Google test ads only (no earnings, safe while building)
+};
+let adShowing = false, adWebReady = false;
+function adTestMode(){ try { const q = new URLSearchParams(location.search).get('adtest'); if (q === '1') localStorage.setItem('mmt-adtest', '1'); if (q === '0') localStorage.removeItem('mmt-adtest'); return localStorage.getItem('mmt-adtest') === '1'; } catch(e){ return false; } }
+function admobPlugin(){ try { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob || null; } catch(e){ return null; } }
+(function loadWebAds(){
+  if (!/^ca-pub-\d{10,20}$/.test(ADS.adsensePubId) || admobPlugin()) return;
+  const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
+  sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS.adsensePubId;
+  sc.setAttribute('data-ad-frequency-hint', ADS.minGapMin + 'm'); if (ADS.testAds) sc.setAttribute('data-adbreak-test', 'on');
+  document.head.append(sc);
+  window.adsbygoogle = window.adsbygoogle || [];
+  window.adBreak = window.adConfig = function(o){ window.adsbygoogle.push(o); };
+  window.adConfig({preloadAdBreaks:'on', sound:'on', onReady:()=>{ adWebReady = true; }});
+})();
+function adDue(){
+  if ((P.games || 0) <= ADS.freeGames) return false;
+  if ((P.adGames || 0) % ADS.every !== 0) return false;
+  return Date.now() - (P.adLast || 0) >= ADS.minGapMin * 60000;
+}
+function showTestAd(){
+  return new Promise(res=>{
+    const ov = $('#adOverlay'), btn = $('#adClose'); let left = 5;
+    ov.classList.remove('hide'); btn.disabled = true; btn.textContent = `Close in ${left}`;
+    const iv = setInterval(()=>{ left--; if (left > 0) btn.textContent = `Close in ${left}`; else { clearInterval(iv); btn.disabled = false; btn.textContent = 'Close ✕'; btn.focus(); } }, 1000);
+    btn.onclick = ()=>{ if (btn.disabled) return; ov.classList.add('hide'); res(); };
+  });
+}
+async function showInterstitial(){
+  const plug = admobPlugin();
+  if (plug && ADS.admobUnitId){
+    await Promise.race([(async()=>{ await plug.prepareInterstitial({adId:ADS.admobUnitId, isTesting:ADS.testAds}); await plug.showInterstitial(); })(), new Promise(r=>setTimeout(r, 30000))]);
+    return true;
+  }
+  if (window.adBreak && /^ca-pub-/.test(ADS.adsensePubId)){
+    await new Promise(r=>{ const t = setTimeout(r, 30000); window.adBreak({type:'next', name:'game_end', adBreakDone:()=>{ clearTimeout(t); r(); }}); });
+    return true;
+  }
+  if (adTestMode()){ await showTestAd(); return true; }
+  return false;
+}
+// Called once when a game ends, before the results are looked at.
+async function adAtGameEnd(){
+  P.adGames = (P.adGames || 0) + 1; saveP();
+  if (adShowing || !adDue()) return;
+  adShowing = true;
+  try { if (await showInterstitial()){ P.adLast = Date.now(); saveP(); } } catch(e){}
+  adShowing = false;
+}
+function sfx(n){ if (!soundOn() || adShowing) return; try { SFX[n](); } catch(e){} }
 const CHECK = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#0E0B14" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 // ---------- profile ----------
@@ -992,7 +1054,8 @@ function applyG(g, fromSelf){
     const rk = ranking(g), mine = rk.findIndex(r=>r.p===myPeer);
     setTimeout(()=>sfx(g.pl.length > 1 ? (mine === 0 ? 'win' : 'done') : ((g.cnt[myPeer]||0) >= g.ids.length*.7 ? 'win' : 'done')), 250);
   }
-  if (g.ph === 'end') giveRewards(g);
+  if (g.ph === 'end' && P.lastE !== g.e && g.pl.includes(myPeer)){ giveRewards(g); setTimeout(adAtGameEnd, 400); }
+  else if (g.ph === 'end') giveRewards(g);
   if (g.ph === 'rs' && prev && prev.ph !== 'rs') sfx('done');
   const want = g.ph === 'lobby' ? 'lobby' : g.ph === 'end' ? 'final' : 'game';
   if (screen !== want) show(want);
