@@ -297,8 +297,27 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
     <div class="stat"><b id="stWins" style="color:var(--gold)">0</b><span class="small muted">wins</span></div>
     <div class="stat"><b id="stBadges" style="color:var(--violet2)">0</b><span class="small muted">badges</span></div>
   </div>
-  <button class="btn ghost" id="statsBtn">My stats by category</button>
+  <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" id="friendsBtn">Friends</button><button class="btn ghost" style="flex:1" id="statsBtn">My stats</button></div>
   <div class="col" id="badgeList"></div>
+</section>
+
+<!-- FRIENDS -->
+<section class="screen" id="s-friends" aria-labelledby="h-friends">
+  <div class="row"><button class="iconbtn" data-go="home" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="h-friends" class="disp" style="font-size:24px;margin:0">Friends</h1></div>
+  <div class="card col acc-gold" style="align-items:center;gap:6px">
+    <span class="small muted">Your friend code</span>
+    <div class="codebox" id="myFc">------</div>
+    <span class="small muted" style="text-align:center">Friends type this code to add you</span>
+    <button class="btn gold" style="width:100%" id="shareFc">Share my code</button>
+  </div>
+  <div class="card col acc-teal" style="gap:8px">
+    <label for="fSearch" style="font-weight:700">Add a friend</label>
+    <div class="row" style="gap:8px"><input type="text" id="fSearch" maxlength="20" autocomplete="off" placeholder="Friend code or name" style="flex:1;min-width:0"><button class="btn ghost" style="min-width:90px" id="fGo">Search</button></div>
+    <div class="col" style="gap:6px" id="fResults"></div>
+  </div>
+  <h2 style="font-size:18px;margin:4px 0 0;text-shadow:0 1px 3px #000" id="fHead">Your friends</h2>
+  <div class="col" style="gap:8px" id="fList"></div>
+  <p class="small muted" id="fNote" style="text-shadow:0 1px 3px #000"></p>
 </section>
 
 <!-- STATS -->
@@ -343,8 +362,8 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
 <!-- RANKS -->
 <section class="screen" id="s-ranks">
   <div class="row"><button class="iconbtn" data-go="home" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Leaderboard</h1></div>
-  <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-label="Leaderboard type" id="rankSeg">
-    <button data-t="rt" aria-pressed="true">Rating</button><button data-t="wk" aria-pressed="false">This week</button><button data-t="xp" aria-pressed="false">All-time XP</button>
+  <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Leaderboard type" id="rankSeg">
+    <button data-t="rt" aria-pressed="true">Rating</button><button data-t="wk" aria-pressed="false">This week</button><button data-t="xp" aria-pressed="false">All XP</button><button data-t="fr" aria-pressed="false">Friends</button>
   </div>
   <div id="rankMe"></div>
   <p class="small muted" id="rankNote"></p>
@@ -359,6 +378,7 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
     <span class="small muted">Game code</span>
     <div class="codebox" id="codeBox">----</div>
     <span class="small muted">Friends tap Join and enter this code</span>
+    <button class="btn ghost" style="margin-top:6px;min-height:40px;padding:0 18px" id="shareGame">Invite friends</button>
   </div>
   <h1 class="hide" id="soloTitle">Solo practice</h1>
   <div class="col" id="seats"></div>
@@ -967,6 +987,7 @@ function renderLobby(){
         h('span', {class:'small muted'}, `${RANKS[rkIdx(pr.rk)].n} · Rating ${Math.round(num(pr.rt,0,4000,1000))}`)),
       p.peer === hostPeer && !solo ? h('span', {class:'tag', style:'background:#FFD23F;color:#2B1A00'}, 'Host') : null,
       p.sameTab ? h('span', {class:'tag', style:'background:rgba(255,255,255,.9);color:#2A1A5E'}, 'You') : null,
+      !p.sameTab && UID && typeof pr.u === 'string' && pr.u !== UID && pr.u.length < 80 ? (isFriend(pr.u) ? h('span', {class:'tag', style:'background:#3DD9A0;color:#0E0B14'}, '✓ Friend') : h('button', {class:'tag', style:'border:1px solid #FFD23F;background:transparent;color:#FFD23F;cursor:pointer;min-height:30px', onclick:()=>{ addFriend(pr.u, cleanName(pr.n), pr.av); renderLobby(); }}, '+ Friend')) : null,
       iAmHost && !solo && !p.sameTab ? h('button', {class:'tag', style:`border:1px solid #3A3150;background:${kickArm.peer === p.peer && Date.now() - kickArm.t < 4000 ? '#FF6B6B;color:#0E0B14' : 'transparent;color:#A49DB5'};cursor:pointer;min-height:32px`, 'aria-label':`Remove ${cleanName(pr.n)} from the game`, onclick:()=>kickTap(p)}, kickArm.peer === p.peer && Date.now() - kickArm.t < 4000 ? 'Remove?' : 'Remove') : null));
   }
   if (ps.length > MAXP) seats.append(h('p', {class:'small muted'}, `${ps.length - MAXP} watching (the game has room for ${MAXP} players)`));
@@ -1209,7 +1230,7 @@ async function enterRoom(c, asHost){
   mode = 'room'; code = c; G = null; lastApplied = null; iAmHost = false; myAns = null; joinT = Date.now(); lastHostSeen = joinT; myPeer = '';
   unsubs.push(R.onPeers(ch=>{ const me = ch.peers.find(p=>p.sameTab); if (me) myPeer = me.peer; sync(); render(); },
     ()=>{ toast('Lost the connection to the game.'); }));
-  pres({n:P.name, av:P.av, t:joinT, rt:P.rt, rk:myRk(), a:null, host:null, g:null});
+  pres({n:P.name, av:P.av, t:joinT, rt:P.rt, rk:myRk(), u:UID || null, a:null, host:null, g:null});
   joinChat(c);
   if (asHost){ iAmHost = true; G = newLobby(); publish(); }
   show('lobby'); renderLobby();
@@ -1290,13 +1311,14 @@ function writeRank(){
 function cleanRank(id, d){
   d = d || {};
   return {id, n:cleanName(d.n), av:cleanAv(d.av), rt:Math.round(num(d.rt,0,4000,1000)), xp:num(d.xp,0,1e9,0), wins:num(d.wins,0,1e6,0), games:num(d.games,0,1e6,0),
-          wk:typeof d.wk === 'string' && d.wk.length < 12 ? d.wk : '', wkPts:num(d.wkPts,0,1e9,0)};
+          wk:typeof d.wk === 'string' && d.wk.length < 12 ? d.wk : '', wkPts:num(d.wkPts,0,1e9,0), upd:num(d.upd,0,1e13,0)};
 }
 function sortedRanks(tab){
   const me = UID && P.games > 0 ? {id:UID, n:P.name, av:P.av, rt:P.rt, xp:P.xp, wins:P.wins, games:P.games, wk:P.wk, wkPts:P.wkPts} : null;
   let list = (rankDocs || []).filter(r=>r.games > 0 && r.id !== UID);
   if (me) list.push(me);
-  if (tab === 'wk'){ const wk = weekKey(); list = list.filter(r=>r.wk === wk && r.wkPts > 0).sort((a,b)=>b.wkPts-a.wkPts); }
+  if (tab === 'fr'){ const fs = new Set(friendIds()); list = list.filter(r=>r.id === UID || fs.has(r.id)).sort((a,b)=>b.rt-a.rt || b.wins-a.wins); }
+  else if (tab === 'wk'){ const wk = weekKey(); list = list.filter(r=>r.wk === wk && r.wkPts > 0).sort((a,b)=>b.wkPts-a.wkPts); }
   else if (tab === 'xp') list.sort((a,b)=>b.xp-a.xp);
   else list.sort((a,b)=>b.rt-a.rt || b.wins-a.wins);
   return list;
@@ -1328,6 +1350,7 @@ function renderRanks(){
   else if (rankErr) note = rankErr;
   else if (!rankDocs) note = 'Loading the leaderboard…';
   else if (P.games === 0) note = 'Play a game to get on the leaderboard.';
+  else if (rankTab === 'fr' && list.length <= 1) note = 'Add friends to compare your rating with theirs. Tap Friends on the home screen.';
   else if (!list.length) note = rankTab === 'wk' ? 'Nobody has played this week yet.' : 'No ranked players yet.';
   $('#rankNote').textContent = note; $('#rankNote').classList.toggle('hide', !note);
   const rl = $('#rankList'); rl.replaceChildren();
@@ -1389,6 +1412,65 @@ $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
     if (screen === 'ranks') renderRanks(); renderRankCard();
   }, ()=>{ clearTimeout(timer); rankErr = 'The leaderboard could not be loaded right now.'; if (screen === 'ranks') renderRanks(); });
 })();
+
+// ---------- friends ----------
+const FC_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function fcOf(uid){ let h1 = 0x811c9dc5; for (const ch of String(uid)){ h1 ^= ch.charCodeAt(0); h1 = Math.imul(h1, 0x01000193) >>> 0; } let o = ''; for (let i = 0; i < 6; i++){ o += FC_ABC[h1 & 31]; h1 = Math.floor(h1 / 32) ^ Math.imul(i + 7, 0x9e3779b1) >>> 0; } return o; }
+function cleanFriends(v){ return (Array.isArray(v) ? v : []).filter(f=>f && typeof f.u === 'string' && f.u.length < 80).slice(0, 100).map(f=>({u:f.u, n:cleanName(f.n), av:cleanAv(f.av), t:num(f.t,0,1e13,0)})); }
+function friendIds(){ return cleanFriends(P.friends).map(f=>f.u); }
+function isFriend(u){ return friendIds().includes(u); }
+function addFriend(u, n, av){
+  if (!u || u === UID) return;
+  P.friends = cleanFriends(P.friends);
+  if (P.friends.some(f=>f.u === u)){ toast(`${n || 'They'} are already your friend`); return; }
+  if (P.friends.length >= 100){ toast('You can have up to 100 friends'); return; }
+  P.friends.push({u, n:n || 'Player', av:av || {p:'boy'}, t:Date.now()}); saveP(); sfx('coin'); toast(`${n || 'Player'} added as a friend`);
+  if (screen === 'friends') renderFriends();
+}
+let fRemoveArm = {u:'', t:0};
+function removeFriend(u){
+  if (fRemoveArm.u !== u || Date.now() - fRemoveArm.t > 4000){ fRemoveArm = {u, t:Date.now()}; toast('Tap Remove again to confirm'); renderFriends(); return; }
+  P.friends = cleanFriends(P.friends).filter(f=>f.u !== u); fRemoveArm = {u:'', t:0}; saveP(); renderFriends();
+}
+function agoText(t){ if (!t) return ''; const m = Math.floor((Date.now() - t)/60000); if (m < 2) return 'active just now'; if (m < 60) return `active ${m} min ago`; const hrs = Math.floor(m/60); if (hrs < 24) return `active ${hrs} h ago`; const d = Math.floor(hrs/24); return d < 30 ? `active ${d} day${d === 1 ? '' : 's'} ago` : 'not active lately'; }
+function shareText(text){
+  if (navigator.share){ navigator.share({text}).catch(()=>{}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(()=>toast('Copied, paste it to your friends'), ()=>toast(text)); return; }
+  toast(text);
+}
+function friendCard(r, f, mode2){
+  const u = r ? r.id : f.u, n = r ? r.n : f.n, av = r ? r.av : f.av, fr = isFriend(u);
+  const sub = r ? [avTitle(r.av), `${RANKS[rankOf(r.xp, r.games)].n} · Rating ${r.rt.toLocaleString('en')}`, agoText(r.upd)].filter(Boolean).join(' · ') : 'Hasn\u2019t played online since you added them';
+  const arm = fRemoveArm.u === u && Date.now() - fRemoveArm.t < 4000;
+  const btn = mode2 === 'search'
+    ? (fr ? h('span', {class:'tag', style:'background:#3DD9A0;color:#0E0B14'}, '✓ Friend') : h('button', {class:'btn gold', style:'min-height:38px;padding:0 14px', onclick:()=>{ addFriend(u, n, av); doSearch(); }}, 'Add'))
+    : h('button', {class:'tag', style:`border:1px solid #3A3150;background:${arm ? '#FF6B6B;color:#0E0B14' : 'transparent;color:#A49DB5'};cursor:pointer;min-height:32px`, onclick:()=>removeFriend(u)}, arm ? 'Confirm' : 'Remove');
+  return h('div', {class:'rrow'}, r ? framed(avatar(av, 40), rankOf(r.xp, r.games), 40) : avatar(av, 40),
+    h('span', {class:'col', style:'gap:2px;flex:1;min-width:0'}, h('span', {class:'nm', style:nameCss(av)}, n), h('span', {class:'small muted', style:'overflow:hidden;text-overflow:ellipsis'}, sub)), btn);
+}
+function doSearch(){
+  const raw = $('#fSearch').value.trim(), box = $('#fResults'); box.replaceChildren();
+  if (!raw) return;
+  if (!DB || !rankDocs){ box.append(h('p', {class:'small muted'}, DB ? 'Still loading players, try again in a moment.' : 'Finding friends needs the online version of the game.')); return; }
+  const qU = raw.toUpperCase().replace(/[^A-Z0-9]/g, ''), qN = raw.toLowerCase();
+  let hits = qU.length === 6 ? rankDocs.filter(r=>r.id !== UID && fcOf(r.id) === qU) : [];
+  if (!hits.length && raw.length >= 2) hits = rankDocs.filter(r=>r.id !== UID && r.n.toLowerCase().includes(qN)).sort((a,b)=>(b.n.toLowerCase() === qN) - (a.n.toLowerCase() === qN) || b.upd - a.upd).slice(0, 10);
+  if (!hits.length){ box.append(h('p', {class:'small muted'}, qU.length === 6 ? 'No player has that code yet. Check the code, or ask your friend to play one game first.' : 'No players found with that name.')); return; }
+  hits.forEach(r=>box.append(friendCard(r, null, 'search')));
+}
+function renderFriends(){
+  $('#myFc').textContent = UID ? fcOf(UID) : '------';
+  $('#shareFc').disabled = !UID;
+  const fl = cleanFriends(P.friends), byId = new Map((rankDocs || []).map(r=>[r.id, r])), list = $('#fList'); list.replaceChildren();
+  $('#fHead').textContent = fl.length ? `Your friends (${fl.length})` : 'Your friends';
+  fl.map(f=>({f, r:byId.get(f.u)})).sort((a,b)=>((b.r && b.r.upd) || 0) - ((a.r && a.r.upd) || 0)).forEach(({f, r})=>list.append(friendCard(r, f, 'list')));
+  $('#fNote').textContent = !UID ? 'Friends need the online version of the game, where every player has an ID.' : fl.length ? 'Tip: tap "+ Friend" on a player in the lobby to add them right away. See how you compare under Leaderboard → Friends.' : 'No friends yet. Share your code, search for a name, or tap "+ Friend" on a player in a game lobby.';
+}
+$('#friendsBtn').addEventListener('click', ()=>{ renderFriends(); show('friends'); });
+$('#fGo').addEventListener('click', doSearch);
+$('#fSearch').addEventListener('keydown', e=>{ if (e.key === 'Enter') doSearch(); });
+$('#shareFc').addEventListener('click', ()=>{ if (UID) shareText(`Add me as a friend in QuizLegends! My friend code is ${fcOf(UID)}\n${location.href.split('#')[0]}`); });
+$('#shareGame').addEventListener('click', ()=>shareText(`Join my QuizLegends game! Tap Join and enter code ${code}\n${location.href.split('#')[0]}`));
 
 // ---------- shop ----------
 let shopTab = 'avatars', shopFrom = 'home', confirmId = null, confirmT = 0;
