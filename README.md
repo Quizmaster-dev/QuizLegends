@@ -1,4 +1,4 @@
-# Midnight Marquee Trivia (Firebase version)
+# QuizLegends (Firebase version)
 
 A movie, music and food trivia game for up to 4 players, with chat, ratings, a leaderboard and a coin shop.
 It runs on Firebase's free Spark plan: players join as guests, with no account needed.
