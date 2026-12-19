@@ -87,6 +87,13 @@ input.code{font:800 30px 'Bricolage Grotesque',sans-serif;letter-spacing:.3em;te
 #shopGrid .item[aria-pressed=true]{border:2px solid var(--gold)}
 #shopGrid .item .nm{font-size:13px;font-weight:600}
 #catSeg{row-gap:6px}
+.scard{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:18px;background:linear-gradient(160deg,rgba(28,20,48,.9),rgba(16,12,30,.92));border:1.5px solid var(--cc);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.sbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.sbar>i{display:block;height:100%;border-radius:6px;background:var(--cc)}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.sgrid b{display:block;font-size:17px}
+.sdiff{display:flex;gap:6px}
+.sdiff span{flex:1;text-align:center;padding:4px 0;border-radius:8px;background:rgba(255,255,255,.07);font-size:12px}
 .mixcats{display:flex;flex-wrap:wrap;gap:6px}
 .mixcats button{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.22);background:rgba(20,14,36,.62);color:var(--text);font:600 13px Inter,sans-serif;cursor:pointer}
 .mixcats button[aria-pressed=true]{background:linear-gradient(#FFE27A,#F5B841);color:#1A1230;border-color:#FFD23F}
@@ -290,7 +297,16 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
     <div class="stat"><b id="stWins" style="color:var(--gold)">0</b><span class="small muted">wins</span></div>
     <div class="stat"><b id="stBadges" style="color:var(--violet2)">0</b><span class="small muted">badges</span></div>
   </div>
+  <button class="btn ghost" id="statsBtn">My stats by category</button>
   <div class="col" id="badgeList"></div>
+</section>
+
+<!-- STATS -->
+<section class="screen" id="s-stats" aria-labelledby="h-stats">
+  <div class="row"><button class="iconbtn" data-go="home" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="h-stats" class="disp" style="font-size:24px;margin:0">My stats</h1></div>
+  <div class="card col acc-gold" style="gap:10px" id="statsAll"></div>
+  <div class="col" style="gap:10px" id="statsCats"></div>
+  <p class="small muted" style="text-shadow:0 1px 3px #000">Stats count every question you answer from now on, in solo and online games, on this device.</p>
 </section>
 
 <!-- JOIN -->
@@ -738,6 +754,7 @@ $('#editProfile').addEventListener('click', ()=>{ renderProfile(); show('profile
 const SND_ON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const SND_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 function renderSoundBtn(){ const b = $('#soundBtn'), on = soundOn(); b.innerHTML = on ? SND_ON : SND_OFF; b.setAttribute('aria-pressed', String(on)); b.style.color = on ? '#EDE9F5' : '#A49DB5'; }
+$('#statsBtn').addEventListener('click', ()=>{ renderStats(); show('stats'); });
 $('#soundBtn').addEventListener('click', ()=>{ P.sound = !soundOn(); saveP(); renderSoundBtn(); if (P.sound) sfx('right'); toast(P.sound ? 'Sound and vibration on' : 'Sound and vibration off'); });
 function renderHome(){
   renderSoundBtn();
@@ -915,6 +932,7 @@ function applyG(g, fromSelf){
   }
   if (g.ph === 'rev' && prev && prev.e === g.e && prev.qi === g.qi && prev.ph === 'q' && g.pl.includes(myPeer)){
     const rc = g.rc[myPeer]; sfx(rc && rc[0] ? 'right' : 'wrong');
+    recordStat(g, rc, myAns && myAns.e === g.e && myAns.qi === g.qi ? myAns.ms : null);
   }
   if (g.ph === 'end' && prev && prev.ph !== 'end' && g.pl.includes(myPeer)){
     const rk = ranking(g), mine = rk.findIndex(r=>r.p===myPeer);
@@ -1037,6 +1055,47 @@ function renderGame(){
         h('b', {style:'min-width:56px;text-align:right'}, r.s.toLocaleString('en'))));
     });
   }
+}
+const STAT_CATS = [['Movies','#2F7BFF','🎬'],['Music','#D23C9B','🎵'],['Food','#FF7A1A','🍕'],['Sports','#16A34A','⚽'],['History','#C8743C','🏛️'],['Celebrities','#E0218A','⭐']];
+function blankStat(){ return {a:0, c:0, ms:0, t:0, st:0, bs:0, d:{E:[0,0], M:[0,0], H:[0,0]}}; }
+function cleanStats(v){
+  const o = {};
+  for (const [c] of STAT_CATS){
+    const x = v && typeof v === 'object' && v[c] && typeof v[c] === 'object' ? v[c] : {}, b = blankStat();
+    for (const k of ['a','c','ms','t','st','bs']) b[k] = num(x[k], 0, 1e9, 0);
+    for (const d of ['E','M','H']) b.d[d] = [num(x.d && x.d[d] && x.d[d][0], 0, 1e9, 0), num(x.d && x.d[d] && x.d[d][1], 0, 1e9, 0)];
+    o[c] = b;
+  }
+  return o;
+}
+function recordStat(g, rc, ms){
+  const q = BANK[g.ids[g.qi]]; if (!q) return;
+  const key = g.e + ':' + g.qi; if (P.statLast === key) return; P.statLast = key;
+  P.cs = cleanStats(P.cs); const s = P.cs[q.c]; if (!s) return;
+  const ok = !!(rc && rc[0]);
+  s.a++; s.d[q.d][0]++;
+  if (ok){ s.c++; s.d[q.d][1]++; s.st++; s.bs = Math.max(s.bs, s.st); } else s.st = 0;
+  if (ms != null && ms < 60000){ s.ms += ms; s.t++; }
+  saveP();
+}
+function pct(c, a){ return a ? Math.round(100*c/a) : 0; }
+function renderStats(){
+  const cs = cleanStats(P.cs), tot = blankStat();
+  for (const [c] of STAT_CATS){ const s = cs[c]; tot.a += s.a; tot.c += s.c; tot.ms += s.ms; tot.t += s.t; tot.bs = Math.max(tot.bs, s.bs); }
+  const played = STAT_CATS.filter(([c])=>cs[c].a >= 5).sort((x,y)=>pct(cs[y[0]].c, cs[y[0]].a) - pct(cs[x[0]].c, cs[x[0]].a));
+  const cell = (v, l) => h('span', {}, h('b', {}, v), h('span', {class:'small muted'}, l));
+  $('#statsAll').replaceChildren(
+    h('h2', {style:'font-size:17px;margin:0'}, 'All categories'),
+    h('div', {class:'sgrid'}, cell(tot.a.toLocaleString('en'), 'answered'), cell(tot.c.toLocaleString('en'), 'correct'), cell(pct(tot.c, tot.a) + '%', 'accuracy'), cell(tot.t ? (tot.ms/tot.t/1000).toFixed(1) + 's' : '–', 'avg time')),
+    played.length >= 2 ? h('span', {class:'small'}, `Best at: ${played[0][2]} ${played[0][0]} · Most to learn: ${played[played.length-1][2]} ${played[played.length-1][0]}`) : h('span', {class:'small muted'}, tot.a ? 'Answer 5 questions in two categories to see your best and weakest.' : 'Play a game to start your stats.'));
+  $('#statsCats').replaceChildren(...STAT_CATS.map(([c, col, ic])=>{
+    const s = cs[c], p = pct(s.c, s.a);
+    return h('div', {class:'scard', style:`--cc:${col}`},
+      h('div', {class:'row', style:'justify-content:space-between'}, h('b', {style:'font-size:17px'}, `${ic} ${c}`), h('b', {style:`color:${col};font-size:20px`}, s.a ? p + '%' : '–')),
+      h('div', {class:'sbar', role:'img', 'aria-label':`${p}% correct`}, h('i', {style:`width:${p}%`})),
+      h('div', {class:'sgrid'}, cell(s.a, 'answered'), cell(s.c, 'correct'), cell(s.bs, 'best streak'), cell(s.t ? (s.ms/s.t/1000).toFixed(1) + 's' : '–', 'avg time')),
+      h('div', {class:'sdiff'}, ...[['E','Easy'],['M','Medium'],['H','Hard']].map(([d, l])=>h('span', {}, `${l} ${s.d[d][0] ? pct(s.d[d][1], s.d[d][0]) + '%' : '–'}`))));
+  }));
 }
 function answer(oi){
   if (!G || G.ph !== 'q' || !G.pl.includes(myPeer) || myAns) return;
