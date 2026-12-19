@@ -417,6 +417,16 @@ Object.assign(AV, {
   drum:{c:'#F5B841',$:300,n:'Drum',s:'<ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/><path d="M6 3l4 5M18 3l-4 5"/>'},
   chef:{c:'#C9D1E0',$:300,n:'Chef hat',s:'<path d="M7 14a4 4 0 0 1-1-7.8A4.5 4.5 0 0 1 12 4a4.5 4.5 0 0 1 6 2.2A4 4 0 0 1 17 14z"/><rect x="7" y="14" width="10" height="6" rx="1"/>'}
 });
+const OLD_PREMIUM = Object.keys(AV).filter(k=>!FREE_AV.includes(k));
+for (const k of OLD_PREMIUM) AV[k].hidden = true;
+const PIC_AV = [
+  ['ghostie','Friendly Ghost',150,'#C77DFF'],['snowman','Snowman',150,'#7CC4FF'],['cat','Black Cat',200,'#8A2C8F'],['panda','Bamboo Panda',250,'#57C83B'],
+  ['shark','Shark',250,'#2F7BFF'],['robot','Robot',300,'#2BB3B1'],['fox','Explorer Fox',300,'#FF7A1A'],['explorer','Jungle Explorer',300,'#3FA34D'],
+  ['inventor','Inventor',300,'#A9441B'],['knight','Knight',300,'#2B4BFF'],['alien','Alien',350,'#8EE000'],['pirate','Pirate Captain',350,'#1FC8D8'],
+  ['astronaut','Astronaut',400,'#4B1A9E'],['wizard','Wizard',400,'#7A2CE0'],['wolf','Frost Wolf',400,'#2F9BFF'],['ninja','Ninja',450,'#3A3340'],
+  ['lion','Lion Warrior',450,'#FFA000'],['dragon','Dragon',500,'#1E7A2E'],['king','King',600,'#9E1030'],['phoenix','Phoenix',600,'#E0300F']
+];
+for (const [id, n, price, c] of PIC_AV) AV[id] = {n, $:price, c, pic:'assets/av/' + id + '.webp'};
 const FRAMES = {
   fr_gold:{n:'Gold ring',$:250,bg:'#F5B841'},
   fr_silver:{n:'Silver ring',$:200,bg:'linear-gradient(135deg,#F1F4FA,#9AA3B5)'},
@@ -502,6 +512,7 @@ function avatar(av, size){
   if (fr){ const w = h('span', {class:'av', style:`width:${size}px;height:${size}px;padding:${ring}px;background:${fr.bg}`}); w.append(avatar(Object.assign({}, av, {fr:null}), size - 2*ring)); return w; }
   const d = h('span', {class:'av', style:`width:${size}px;height:${size}px`});
   if (av.img) d.append(h('img', {src:av.img, alt:''}));
+  else if (AV[av.p].pic){ d.style.background = AV[av.p].c; d.append(h('img', {src:AV[av.p].pic, alt:'', loading:'lazy', decoding:'async'})); }
   else { const a = AV[av.p]; d.style.background = a.c; const n = Math.round(size*.56);
     d.innerHTML = `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="#0E0B14" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.s}</svg>`; }
   return d;
@@ -545,7 +556,12 @@ if (!P.bgv){ // v2: Teal Glow + Royal Velvet became the free default; refund any
   if (!P.bg || P.bg === 'bg_marquee' || P.bg === 'bg_teal' || P.bg === 'bg_velvet') P.bg = 'bg_default';
   P.bgv = 2;
 }
-if (!BGS[P.bg] || BGS[P.bg].hidden) P.bg = 'bg_default'; if (!Array.isArray(P.badges)) P.badges=[]; if (!Array.isArray(P.seen)) P.seen=[];
+if (!BGS[P.bg] || BGS[P.bg].hidden) P.bg = 'bg_default';
+if (!P.avv){ // v2: picture avatars replaced the old icon avatars in the shop; refund them
+  for (const k of OLD_PREMIUM) if (P.owned.includes(k)){ P.coins = (P.coins||0) + (AV[k].$||0); P.owned = P.owned.filter(x=>x !== k); }
+  if (P.av && OLD_PREMIUM.includes(P.av.p)) P.av = Object.assign({}, P.av, {p:'reel'});
+  P.avv = 2;
+} if (!Array.isArray(P.badges)) P.badges=[]; if (!Array.isArray(P.seen)) P.seen=[];
 function saveP(){ store.set('mmt-profile', P); }
 function levelInfo(xp){ let L=1, need=200, acc=0; while (xp >= acc+need){ acc+=need; L++; need=200+100*(L-1); } return {L, into:xp-acc, need, title:TITLES[Math.min(TITLES.length-1, Math.floor((L-1)/3))]}; }
 function nextTitle(L){ const i = Math.floor((L-1)/3); return i+1 < TITLES.length ? {t:TITLES[i+1], at:(i+1)*3+1} : null; }
@@ -557,7 +573,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 
 // profile screen
 let draftAv = P.av;
-function profileAvIds(){ return FREE_AV.concat(Object.keys(AV).filter(id=>!FREE_AV.includes(id) && P.owned.includes(id))); }
+function profileAvIds(){ return FREE_AV.concat(PIC_AV.map(a=>a[0]).filter(id=>P.owned.includes(id))); }
 function keepLook(base){ const o = Object.assign({}, base); if (P.av.fr) o.fr = P.av.fr; if (P.av.nc) o.nc = P.av.nc; return o; }
 function renderProfile(){
   $('#playerId').textContent = UID ? `Player ID: ${UID}` : '';
@@ -1158,7 +1174,7 @@ function isOn(kind, id){
 }
 function owns(kind, id){ return itemInfo(kind, id).price === 0 || P.owned.includes(id); }
 function shopIds(kind){
-  if (kind === 'avatars') return Object.keys(AV).filter(id=>!FREE_AV.includes(id)).sort((a,b)=>AV[a].$-AV[b].$);
+  if (kind === 'avatars') return PIC_AV.map(a=>a[0]);
   if (kind === 'frames') return FRAME_LIST; if (kind === 'names') return NC_LIST; return Object.keys(BGS).filter(k=>!BGS[k].hidden);
 }
 function preview(kind, id){
@@ -1174,7 +1190,7 @@ function openShop(tab, from){ shopTab = tab || shopTab; shopFrom = from || scree
 function renderShop(){
   $('#shopCoins').textContent = P.coins.toLocaleString('en');
   document.querySelectorAll('#shopSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.k === shopTab)));
-  $('#shopHint').textContent = {avatars:'Bought avatars appear in your avatar picker. Everyone in your games sees them.', frames:'A ring around your avatar, seen by other players.', backgrounds:'Scenes change the background on your own screen. The standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
+  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', frames:'A ring around your avatar, seen by other players.', backgrounds:'Scenes change the background on your own screen. The standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
   const grid = $('#shopGrid'); grid.style.gridTemplateColumns = shopTab === 'backgrounds' ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))'; grid.replaceChildren();
   if (confirmId && Date.now() - confirmT > 4000) confirmId = null;
   for (const id of shopIds(shopTab)){
