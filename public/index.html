@@ -126,6 +126,11 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .opt.wrong .k{background:rgba(0,0,0,.3);color:#fff}
 .seg button[aria-pressed=true]:disabled{border-image-source:url(assets/btn-gold.png);color:#2B1A00!important;opacity:.8}
 .quick button{min-height:40px}
+.withpet{position:relative;display:inline-block;flex-shrink:0}
+.withpet .pet{position:absolute}
+.pet{display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));animation:petbob 2.4s ease-in-out infinite}
+@keyframes petbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion: reduce){.pet{animation:none}}
 /* ---- popping boxes: glossy gradients, glowing edges, one accent per kind of box ---- */
 .card,.stat,.seat:not(.empty),.stand,.rrow,.badge,#shopGrid .item{
   --a1:rgba(92,62,190,.78);--a2:rgba(28,18,62,.94);--edge:rgba(185,175,255,.55);
@@ -274,7 +279,7 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
   <div class="between"><div class="row"><button class="iconbtn" id="shopBack" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Shop</h1></div>
     <span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B841" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"/></svg><span id="shopCoins">0</span><span class="sr">coins</span></span></div>
   <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Shop section" id="shopSeg">
-    <button data-k="avatars">Avatars</button><button data-k="frames">Frames</button><button data-k="backgrounds">Scenes</button><button data-k="names">Names</button>
+    <button data-k="avatars">Avatars</button><button data-k="pets">Pets</button><button data-k="backgrounds">Scenes</button><button data-k="names">Names</button>
   </div>
   <p class="small muted" id="shopHint"></p>
   <div id="shopGrid" style="display:grid;gap:10px"></div>
@@ -458,7 +463,23 @@ const BGS = {
   bg_aurora:{n:'Northern Lights',$:600,svg:()=>`<defs><linearGradient id="au0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05121A"/><stop offset="1" stop-color="#0E0B14"/></linearGradient><linearGradient id="au1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3DD9A0" stop-opacity="0"/><stop offset=".5" stop-color="#3DD9A0" stop-opacity=".55"/><stop offset="1" stop-color="#3DD9A0" stop-opacity="0"/></linearGradient><linearGradient id="au2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B7CFF" stop-opacity="0"/><stop offset=".6" stop-color="#8B7CFF" stop-opacity=".45"/><stop offset="1" stop-color="#8B7CFF" stop-opacity="0"/></linearGradient></defs><rect width="390" height="844" fill="url(#au0)"/>${starsSvg(90,21,'#EDE9F5',1.3)}<path d="M-30 300C70 170 170 360 420 190L420 330C250 450 110 290 -30 420Z" fill="url(#au1)"/><path d="M-30 200C90 120 230 260 420 110L420 220C260 330 120 220 -30 320Z" fill="url(#au2)"/><path d="M0 700L70 610 130 660 200 560 280 650 330 600 390 660V844H0Z" fill="#090710"/><path d="M0 760L90 690 160 740 250 680 390 750V844H0Z" fill="#06050A"/>`},
   bg_stage:{n:'Concert Stage',$:700,svg:()=>`<rect width="390" height="844" fill="#0B0912"/><g opacity=".22"><polygon points="40,-10 -60,700 110,700" fill="#8B7CFF"/><polygon points="150,-10 60,700 230,700" fill="#FF8A5B"/><polygon points="240,-10 160,700 330,700" fill="#3DD9A0"/><polygon points="350,-10 280,700 450,700" fill="#F5B841"/></g>${starsSvg(40,9,'#F5B841',1.8)}${crowd()}`}
 };
-const FRAME_LIST = ['fr_none', ...Object.keys(FRAMES)], NC_LIST = ['nc_none', ...Object.keys(NCOL)];
+const NC_LIST = ['nc_none', ...Object.keys(NCOL)];
+const PETS = {
+  pet_chick:{n:'Chick',$:150,s:'<path d="M24 58l-2 4M40 58l2 4" stroke="#FF8A00" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="38" r="20" fill="#FFD23F"/><ellipse cx="14" cy="40" rx="5" ry="8" fill="#FFC21A" transform="rotate(-20 14 40)"/><ellipse cx="50" cy="40" rx="5" ry="8" fill="#FFC21A" transform="rotate(20 50 40)"/><path d="M30 18c-2-6 4-8 4-3 2-4 7-1 3 3" fill="#FFC21A"/><circle cx="25" cy="34" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="32.9" r="1.1" fill="#fff"/><circle cx="39" cy="34" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="32.9" r="1.1" fill="#fff"/><path d="M28 40l4 5 4-5z" fill="#FF8A00"/><ellipse cx="21" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
+  pet_kitten:{n:'Kitten',$:150,s:'<path d="M46 52c12-2 10-14 6-16" stroke="#FF9A3C" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="50" rx="15" ry="11" fill="#FF9A3C"/><path d="M15 26L17 9l12 9z" fill="#FF9A3C"/><path d="M49 26L47 9l-12 9z" fill="#FF9A3C"/><path d="M18 20l1-6 5 4z" fill="#FFC9A8"/><path d="M46 20l-1-6-5 4z" fill="#FFC9A8"/><circle cx="32" cy="31" r="17" fill="#FFAA4D"/><path d="M28 16l1 4M32 15v5M36 16l-1 4" stroke="#E07A1F" stroke-width="2" stroke-linecap="round"/><circle cx="25" cy="30" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="28.9" r="1.1" fill="#fff"/><circle cx="39" cy="30" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="28.9" r="1.1" fill="#fff"/><path d="M30.5 35h3l-1.5 2z" fill="#E0567A"/><path d="M32 37c-1 2-4 2-5 0M32 37c1 2 4 2 5 0" stroke="#7A3A12" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="21" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
+  pet_puppy:{n:'Puppy',$:150,s:'<ellipse cx="32" cy="51" rx="15" ry="10" fill="#C98B4E"/><circle cx="32" cy="31" r="17" fill="#D9A066"/><ellipse cx="15" cy="31" rx="6" ry="11" fill="#8A5A2B" transform="rotate(18 15 31)"/><ellipse cx="49" cy="31" rx="6" ry="11" fill="#8A5A2B" transform="rotate(-18 49 31)"/><ellipse cx="32" cy="38" rx="9" ry="7" fill="#F2D3AE"/><circle cx="25" cy="29" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="27.9" r="1.1" fill="#fff"/><circle cx="39" cy="29" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="27.9" r="1.1" fill="#fff"/><ellipse cx="32" cy="35" rx="3.2" ry="2.3" fill="#2A1A0E"/><path d="M30 40q2 4 4 0" fill="#FF6B8B"/><ellipse cx="21" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
+  pet_bunny:{n:'Bunny',$:200,s:'<ellipse cx="24" cy="14" rx="5" ry="13" fill="#F4F1FA"/><ellipse cx="40" cy="14" rx="5" ry="13" fill="#F4F1FA"/><ellipse cx="24" cy="15" rx="2.5" ry="9" fill="#FFB6CF"/><ellipse cx="40" cy="15" rx="2.5" ry="9" fill="#FFB6CF"/><ellipse cx="32" cy="51" rx="15" ry="10" fill="#E8E3F2"/><circle cx="32" cy="34" r="16" fill="#F4F1FA"/><circle cx="26" cy="33" r="3.4" fill="#1A1206"/><circle cx="27.1" cy="31.9" r="1.1" fill="#fff"/><circle cx="38" cy="33" r="3.4" fill="#1A1206"/><circle cx="39.1" cy="31.9" r="1.1" fill="#fff"/><path d="M30.5 38h3l-1.5 2z" fill="#FF7AA8"/><path d="M32 40v2" stroke="#B08AA0" stroke-width="1.2"/><ellipse cx="21" cy="40" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="40" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
+  pet_frog:{n:'Frog',$:200,s:'<ellipse cx="32" cy="50" rx="17" ry="11" fill="#3BBF5A"/><ellipse cx="32" cy="52" rx="10" ry="7" fill="#B8F0A8"/><ellipse cx="32" cy="35" rx="20" ry="14" fill="#4CD964"/><circle cx="21" cy="23" r="7" fill="#4CD964"/><circle cx="43" cy="23" r="7" fill="#4CD964"/><circle cx="21" cy="23" r="4.5" fill="#fff"/><circle cx="43" cy="23" r="4.5" fill="#fff"/><circle cx="21" cy="23" r="3.4" fill="#1A1206"/><circle cx="22.1" cy="21.9" r="1.1" fill="#fff"/><circle cx="43" cy="23" r="3.4" fill="#1A1206"/><circle cx="44.1" cy="21.9" r="1.1" fill="#fff"/><path d="M22 38q10 8 20 0" stroke="#1E7A3A" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="21" cy="36" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="36" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
+  pet_slime:{n:'Slime',$:250,s:'<path d="M8 54c0-18 10-36 24-36s24 18 24 36c0 4-4 6-8 6H16c-4 0-8-2-8-6z" fill="#3DD9C9"/><path d="M8 54c0-18 10-36 24-36" stroke="#9FF5EC" stroke-width="3" fill="none" opacity=".6"/><ellipse cx="22" cy="30" rx="4" ry="6" fill="#fff" opacity=".55"/><circle cx="26" cy="42" r="3.4" fill="#1A1206"/><circle cx="27.1" cy="40.9" r="1.1" fill="#fff"/><circle cx="38" cy="42" r="3.4" fill="#1A1206"/><circle cx="39.1" cy="40.9" r="1.1" fill="#fff"/><path d="M28 48q4 4 8 0" stroke="#0E5A55" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="47" rx="3.5" ry="2" fill="#FF7AA8" opacity=".5"/><ellipse cx="44" cy="47" rx="3.5" ry="2" fill="#FF7AA8" opacity=".5"/>'},
+  pet_penguin:{n:'Penguin',$:250,s:'<path d="M24 60h7M33 60h7" stroke="#FF9A1A" stroke-width="3" stroke-linecap="round"/><ellipse cx="32" cy="38" rx="18" ry="22" fill="#2A3550"/><ellipse cx="13" cy="42" rx="4" ry="11" fill="#2A3550" transform="rotate(15 13 42)"/><ellipse cx="51" cy="42" rx="4" ry="11" fill="#2A3550" transform="rotate(-15 51 42)"/><ellipse cx="32" cy="42" rx="12" ry="16" fill="#F4F6FB"/><ellipse cx="32" cy="28" rx="12" ry="9" fill="#F4F6FB"/><circle cx="27" cy="28" r="3.4" fill="#1A1206"/><circle cx="28.1" cy="26.9" r="1.1" fill="#fff"/><circle cx="37" cy="28" r="3.4" fill="#1A1206"/><circle cx="38.1" cy="26.9" r="1.1" fill="#fff"/><path d="M29 32h6l-3 4z" fill="#FF9A1A"/><ellipse cx="21" cy="33" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="33" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
+  pet_owl:{n:'Owl',$:300,s:'<ellipse cx="32" cy="40" rx="19" ry="21" fill="#8A5A3C"/><path d="M14 22l6 8M50 22l-6 8" stroke="#8A5A3C" stroke-width="6" stroke-linecap="round"/><ellipse cx="32" cy="46" rx="11" ry="12" fill="#D9B48A"/><path d="M27 42q2 2 4 0M33 42q2 2 4 0M30 48q2 2 4 0" stroke="#A07A50" stroke-width="1.4" fill="none"/><circle cx="24" cy="31" r="8" fill="#fff"/><circle cx="40" cy="31" r="8" fill="#fff"/><circle cx="24" cy="31" r="5" fill="#FFB020"/><circle cx="40" cy="31" r="5" fill="#FFB020"/><circle cx="24" cy="31" r="3.4" fill="#1A1206"/><circle cx="25.1" cy="29.9" r="1.1" fill="#fff"/><circle cx="40" cy="31" r="3.4" fill="#1A1206"/><circle cx="41.1" cy="29.9" r="1.1" fill="#fff"/><path d="M30 36h4l-2 4z" fill="#FF8A00"/>'},
+  pet_foxkit:{n:'Fox Kit',$:300,s:'<path d="M46 52c14 0 12-14 6-17" stroke="#FF6A1A" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M54 37l-3 4" stroke="#fff" stroke-width="5" stroke-linecap="round"/><ellipse cx="32" cy="51" rx="14" ry="10" fill="#FF6A1A"/><path d="M14 26L16 8l13 10z" fill="#FF6A1A"/><path d="M50 26L48 8 35 18z" fill="#FF6A1A"/><path d="M16 12l1-4 4 3zM48 12l-1-4-4 3z" fill="#2A1A0E"/><path d="M15 30c0-10 8-16 17-16s17 6 17 16c0 6-8 12-17 12s-17-6-17-12z" fill="#FF7F2A"/><path d="M15 32c4 6 10 9 17 9s13-3 17-9c-4 2-9 3-17 3s-13-1-17-3z" fill="#fff"/><circle cx="25" cy="29" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="27.9" r="1.1" fill="#fff"/><circle cx="39" cy="29" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="27.9" r="1.1" fill="#fff"/><ellipse cx="32" cy="36" rx="2.6" ry="1.8" fill="#2A1A0E"/><ellipse cx="21" cy="34" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="34" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
+  pet_dragon:{n:'Baby Dragon',$:500,s:'<path d="M12 36l-8-10 12 2zM52 36l8-10-12 2z" fill="#2EA84F"/><path d="M8 30q8 2 10 12M56 30q-8 2-10 12" stroke="#1E7A3A" stroke-width="1.5" fill="none"/><ellipse cx="32" cy="50" rx="15" ry="11" fill="#3BC45E"/><ellipse cx="32" cy="52" rx="8" ry="7" fill="#FFE08A"/><path d="M22 16l2-8 4 7zM42 16l-2-8-4 7z" fill="#FFD23F"/><circle cx="32" cy="31" r="16" fill="#4CD964"/><path d="M29 15l3-5 3 5z" fill="#2EA84F"/><circle cx="25" cy="30" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="28.9" r="1.1" fill="#fff"/><circle cx="39" cy="30" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="28.9" r="1.1" fill="#fff"/><ellipse cx="29" cy="37" rx="1.2" ry=".8" fill="#1E7A3A"/><ellipse cx="35" cy="37" rx="1.2" ry=".8" fill="#1E7A3A"/><path d="M27 40q5 4 10 0" stroke="#1E7A3A" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="21" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'}
+};
+const PET_LIST = ['pet_none', ...Object.keys(PETS)];
+function petEl(id, size){ const p = PETS[id]; if (!p) return null; const e = h('span', {class:'pet', 'aria-hidden':'true', style:`width:${size}px;height:${size}px`}); e.innerHTML = `<svg viewBox="0 0 64 64" width="${size}" height="${size}">${p.s}</svg>`; return e; }
+function withPet(av, size, petSize){ const a = avatar(av, size), pet = av && typeof av === 'object' ? petEl(av.pet, petSize) : null; if (!pet) return a; const w = h('span', {class:'withpet', style:`width:${size + Math.round(petSize*.55)}px;height:${size}px`}); pet.style.left = (size - Math.round(petSize*.45)) + 'px'; pet.style.top = (size - petSize + 2) + 'px'; w.append(a, pet); return w; }
+
 // ---------- word filter: English and Norwegian swear words and slurs ----------
 // Stems match the start of a word; exact words must match the whole word.
 const BAD_STEMS = ['fuck','fuk','fck','phuck','shit','sh1t','cunt','bitch','biatch','whore','slut','faggot','fagg','retard','nigg','nigga','pussy','wank','twat','bastard','motherf','asshole','arsehole','dickhead','cocksuck','jerkoff','rapist','pedo','paedo','faen','fitte','jævl','jaevl','javla','pikk','neger','kukk','hoora','horunge','helvetes','satans','kuksug','nazi','hitler','kkk'];
@@ -502,7 +523,7 @@ function cleanAv(av){
   let o = {p:'reel'};
   if (typeof av.img === 'string' && av.img.length < 2400 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(av.img)) o = {img:av.img};
   else if (typeof av.p === 'string' && Object.prototype.hasOwnProperty.call(AV, av.p)) o = {p:av.p};
-  if (typeof av.fr === 'string' && Object.prototype.hasOwnProperty.call(FRAMES, av.fr)) o.fr = av.fr;
+  if (typeof av.pet === 'string' && Object.prototype.hasOwnProperty.call(PETS, av.pet)) o.pet = av.pet;
   if (typeof av.nc === 'string' && Object.prototype.hasOwnProperty.call(NCOL, av.nc)) o.nc = av.nc;
   return o;
 }
@@ -557,6 +578,10 @@ if (!P.bgv){ // v2: Teal Glow + Royal Velvet became the free default; refund any
   P.bgv = 2;
 }
 if (!BGS[P.bg] || BGS[P.bg].hidden) P.bg = 'bg_default';
+if (!P.frv){ // v3: frames were replaced by pets; refund any frames bought
+  for (const k of Object.keys(FRAMES)) if (P.owned.includes(k)){ P.coins = (P.coins||0) + FRAMES[k].$; P.owned = P.owned.filter(x=>x !== k); }
+  P.frv = 3;
+}
 if (!P.avv){ // v2: picture avatars replaced the old icon avatars in the shop; refund them
   for (const k of OLD_PREMIUM) if (P.owned.includes(k)){ P.coins = (P.coins||0) + (AV[k].$||0); P.owned = P.owned.filter(x=>x !== k); }
   if (P.av && OLD_PREMIUM.includes(P.av.p)) P.av = Object.assign({}, P.av, {p:'reel'});
@@ -574,7 +599,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 // profile screen
 let draftAv = P.av;
 function profileAvIds(){ return FREE_AV.concat(PIC_AV.map(a=>a[0]).filter(id=>P.owned.includes(id))); }
-function keepLook(base){ const o = Object.assign({}, base); if (P.av.fr) o.fr = P.av.fr; if (P.av.nc) o.nc = P.av.nc; return o; }
+function keepLook(base){ const o = Object.assign({}, base); if (P.av.pet) o.pet = P.av.pet; if (P.av.nc) o.nc = P.av.nc; return o; }
 function renderProfile(){
   $('#playerId').textContent = UID ? `Player ID: ${UID}` : '';
   $('#nameInput').value = P.name;
@@ -588,7 +613,7 @@ function renderProfile(){
   renderProfileSel();
 }
 function renderProfileSel(){
-  $('#avPreview').replaceChildren(avatar(draftAv, 104));
+  $('#avPreview').replaceChildren(withPet(draftAv, 104, 60));
   [...$('#avGrid').children].forEach(b=>{ if (b.dataset.id) b.setAttribute('aria-pressed', String(!draftAv.img && draftAv.p===b.dataset.id)); });
 }
 $('#photoInput').addEventListener('change', e=>{
@@ -626,7 +651,7 @@ $('#soundBtn').addEventListener('click', ()=>{ P.sound = !soundOn(); saveP(); re
 function renderHome(){
   renderSoundBtn();
   renderRankCard();
-  $('#homeAv').replaceChildren(avatar(P.av, 48));
+  $('#homeAv').replaceChildren(withPet(P.av, 48, 28));
   $('#homeName').textContent = P.name; $('#homeName').style.cssText = 'font-size:22px;font-weight:700;' + nameCss(P.av);
   $('#homeStreak').textContent = P.dstreak; $('#homeCoins').textContent = P.coins.toLocaleString('en');
   const li = levelInfo(P.xp);
@@ -824,7 +849,7 @@ function renderLobby(){
     const p = ps[i];
     if (!p){ seats.append(h('div', {class:'seat empty'}, h('span', {class:'av', style:'width:44px;height:44px;border:1.5px dashed #3A3150'}), 'Waiting for a player…')); continue; }
     const pr = p.presence || {};
-    seats.append(h('div', {class:'seat'}, avatar(pr.av, 44),
+    seats.append(h('div', {class:'seat'}, withPet(pr.av, 44, 26),
       h('span', {class:'col', style:'flex:1;gap:2px;min-width:0'}, h('span', {class:'nm', style:nameCss(pr.av)}, pr.n ? cleanName(pr.n) : 'Joining…'),
         h('span', {class:'small muted row', style:'gap:4px'}, emblem(num(pr.rt,0,4000,1000), 16), `${tierOf(num(pr.rt,0,4000,1000)).n} · ${Math.round(num(pr.rt,0,4000,1000))}`)),
       p.peer === hostPeer && !solo ? h('span', {class:'tag', style:'background:#FFD23F;color:#2B1A00'}, 'Host') : null,
@@ -1127,7 +1152,7 @@ $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
       if (num(d.xp,0,1e9,0) > P.xp){
         P.xp = num(d.xp,0,1e9,0); P.coins = num(d.coins,0,1e9,0); P.wins = Math.max(P.wins, num(d.wins,0,1e6,0));
         P.games = Math.max(P.games, num(d.games,0,1e6,0)); P.rt = Math.round(num(d.rt,0,4000,1000)); P.best = Math.max(P.best||0, num(d.best,0,1e6,0));
-        if (Array.isArray(d.owned)) for (const o of d.owned) if (typeof o === 'string' && (AV[o] || FRAMES[o] || NCOL[o] || BGS[o]) && !P.owned.includes(o)) P.owned.push(o);
+        if (Array.isArray(d.owned)) for (const o of d.owned) if (typeof o === 'string' && (AV[o] || PETS[o] || NCOL[o] || BGS[o]) && !P.owned.includes(o)) P.owned.push(o);
         if (Array.isArray(d.badges)) for (const b of d.badges) if (BADGES[b] && !P.badges.includes(b)) P.badges.push(b);
         if (typeof d.wk === 'string' && d.wk.length < 12){ P.wk = d.wk; P.wkPts = num(d.wkPts,0,1e9,0); }
       }
@@ -1162,24 +1187,24 @@ function bgSvg(id){ const b = BGS[id]; return b && b.svg ? b.svg() : DEF_BG; }
 function applyBg(){ const id = bgFor(P.bg, screen); if (id === bgShown) return; bgShown = id; document.getElementById('bg').innerHTML = bgSvg(id); }
 function itemInfo(kind, id){
   if (kind === 'avatars') return {n:AV[id].n || id, price:AV[id].$ || 0};
-  if (kind === 'frames') return id === 'fr_none' ? {n:'No frame', price:0} : {n:FRAMES[id].n, price:FRAMES[id].$};
+  if (kind === 'pets') return id === 'pet_none' ? {n:'No pet', price:0} : {n:PETS[id].n, price:PETS[id].$};
   if (kind === 'names') return id === 'nc_none' ? {n:'Default', price:0} : {n:NCOL[id].n, price:NCOL[id].$};
   return {n:BGS[id].n, price:BGS[id].$};
 }
 function isOn(kind, id){
   if (kind === 'avatars') return !P.av.img && P.av.p === id;
-  if (kind === 'frames') return (P.av.fr || 'fr_none') === id;
+  if (kind === 'pets') return (P.av.pet || 'pet_none') === id;
   if (kind === 'names') return (P.av.nc || 'nc_none') === id;
   return P.bg === id;
 }
 function owns(kind, id){ return itemInfo(kind, id).price === 0 || P.owned.includes(id); }
 function shopIds(kind){
   if (kind === 'avatars') return PIC_AV.map(a=>a[0]);
-  if (kind === 'frames') return FRAME_LIST; if (kind === 'names') return NC_LIST; return Object.keys(BGS).filter(k=>!BGS[k].hidden);
+  if (kind === 'pets') return PET_LIST; if (kind === 'names') return NC_LIST; return Object.keys(BGS).filter(k=>!BGS[k].hidden);
 }
 function preview(kind, id){
   if (kind === 'avatars') return avatar(Object.assign({}, P.av, {img:null, p:id}), 60);
-  if (kind === 'frames') return avatar(Object.assign({}, P.av, {fr:id === 'fr_none' ? null : id}), 60);
+  if (kind === 'pets') return id === 'pet_none' ? h('span', {class:'small muted', style:'height:60px;display:flex;align-items:center'}, 'Just you') : petEl(id, 60);
   if (kind === 'names') return h('span', {class:'disp', style:`font-size:18px;font-weight:800;min-height:60px;display:flex;align-items:center;max-width:100%;overflow:hidden;${id === 'nc_none' ? '' : NCOL[id].css}`}, P.name || 'Player');
   const box = h('span', {style:'width:100%;height:150px;border-radius:12px;overflow:hidden;display:flex;background:#0E0B14'});
   const pic = k => `<svg width="100%" height="150" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="flex:1;min-width:0">${bgSvg(k)}</svg>`;
@@ -1190,7 +1215,7 @@ function openShop(tab, from){ shopTab = tab || shopTab; shopFrom = from || scree
 function renderShop(){
   $('#shopCoins').textContent = P.coins.toLocaleString('en');
   document.querySelectorAll('#shopSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.k === shopTab)));
-  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', frames:'A ring around your avatar, seen by other players.', backgrounds:'Scenes change the background on your own screen. The standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
+  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', pets:'A little companion that sits next to your character on your profile, home screen and lobby seat.',  backgrounds:'Scenes change the background on your own screen. The standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
   const grid = $('#shopGrid'); grid.style.gridTemplateColumns = shopTab === 'backgrounds' ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))'; grid.replaceChildren();
   if (confirmId && Date.now() - confirmT > 4000) confirmId = null;
   for (const id of shopIds(shopTab)){
@@ -1215,7 +1240,7 @@ function shopTap(kind, id){
     P.coins -= info.price; P.owned.push(id); confirmId = null; sfx('coin'); toast(`Unlocked ${info.n}!`);
   }
   if (kind === 'avatars') P.av = cleanAv(Object.assign({}, P.av, {img:null, p:id}));
-  else if (kind === 'frames') P.av = cleanAv(Object.assign({}, P.av, {fr:id === 'fr_none' ? null : id}));
+  else if (kind === 'pets') P.av = cleanAv(Object.assign({}, P.av, {pet:id === 'pet_none' ? null : id}));
   else if (kind === 'names') P.av = cleanAv(Object.assign({}, P.av, {nc:id === 'nc_none' ? null : id}));
   else { P.bg = id; applyBg(); }
   saveP(); if (R) pres({av:P.av}); if (CR) chatPres(); if (P.games > 0 || P.owned.length) writeRank();
