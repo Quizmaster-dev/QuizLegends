@@ -28,8 +28,9 @@ jobs:
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
-          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          # Use only the first JSON object, in case the key was pasted twice.
+          printf '%s' "$SA" | tr -d '\r' | jq -s '.[0]' > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          PROJECT=$(jq -r .project_id "$RUNNER_TEMP/sa.json")
+          PROJECT=$(jq -r .project_id "$RUNNER_TEMP/sa.json" | head -n1)
           npx --yes firebase-tools@13 deploy --only hosting,database --project "$PROJECT" --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
