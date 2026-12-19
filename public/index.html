@@ -410,7 +410,7 @@ const AV = {
   star:{c:'#E0A27A',s:'<path d="M12 3l2.6 6 6.4.5-4.9 4.3 1.5 6.2L12 16.6 6.4 20l1.5-6.2L3 9.5 9.4 9z"/>'}
 };
 const TITLES = ['Rookie','Fan','Buff','Critic','Scholar','Mastermind','Legend'];
-const FREE_AV = Object.keys(AV);
+const ICON_AV = Object.keys(AV); // the original free icon avatars (kept so older profiles still render)
 // premium avatars (bought in the shop)
 Object.assign(AV, {
   camera:{c:'#FF6B6B',$:250,n:'Film camera',s:'<rect x="3" y="9" width="12" height="9" rx="2"/><path d="M15 12l6-3v9l-6-3"/><circle cx="6.5" cy="5.5" r="2.5"/><circle cx="12" cy="5.5" r="2.5"/>'},
@@ -426,8 +426,13 @@ Object.assign(AV, {
   drum:{c:'#F5B841',$:300,n:'Drum',s:'<ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/><path d="M6 3l4 5M18 3l-4 5"/>'},
   chef:{c:'#C9D1E0',$:300,n:'Chef hat',s:'<path d="M7 14a4 4 0 0 1-1-7.8A4.5 4.5 0 0 1 12 4a4.5 4.5 0 0 1 6 2.2A4 4 0 0 1 17 14z"/><rect x="7" y="14" width="10" height="6" rx="1"/>'}
 });
-const OLD_PREMIUM = Object.keys(AV).filter(k=>!FREE_AV.includes(k));
+const OLD_PREMIUM = Object.keys(AV).filter(k=>!ICON_AV.includes(k));
 for (const k of OLD_PREMIUM) AV[k].hidden = true;
+for (const k of ICON_AV) AV[k].hidden = true;
+// the two free default avatars
+AV.boy = {n:'Boy', $:0, c:'#1E6BFF', pic:'assets/av/boy.webp'};
+AV.girl = {n:'Girl', $:0, c:'#9A2BE8', pic:'assets/av/girl.webp'};
+const FREE_AV = ['boy', 'girl'];
 const PIC_AV = [
   ['ghostie','Friendly Ghost',150,'#C77DFF'],['snowman','Snowman',150,'#7CC4FF'],['cat','Black Cat',200,'#8A2C8F'],['panda','Bamboo Panda',250,'#57C83B'],
   ['shark','Shark',250,'#2F7BFF'],['robot','Robot',300,'#2BB3B1'],['fox','Explorer Fox',300,'#FF7A1A'],['explorer','Jungle Explorer',300,'#3FA34D'],
@@ -539,8 +544,8 @@ function shuffle(arr, r=Math.random){ const a=arr.slice(); for(let i=a.length-1;
 function cleanName(n){ return filterText(cleanNameRaw(n)); }
 function cleanNameRaw(n){ return (typeof n==='string'?n:'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim().slice(0,16) || 'Player'; }
 function cleanAv(av){
-  if (!av || typeof av !== 'object') return {p:'reel'};
-  let o = {p:'reel'};
+  if (!av || typeof av !== 'object') return {p:'boy'};
+  let o = {p:'boy'};
   if (typeof av.img === 'string' && av.img.length < 2400 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(av.img)) o = {img:av.img};
   else if (typeof av.p === 'string' && Object.prototype.hasOwnProperty.call(AV, av.p)) o = {p:av.p};
   if (typeof av.pet === 'string' && Object.prototype.hasOwnProperty.call(PETS, av.pet)) o.pet = av.pet;
@@ -590,7 +595,7 @@ function sfx(n){ if (!soundOn()) return; try { SFX[n](); } catch(e){} }
 const CHECK = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#0E0B14" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 // ---------- profile ----------
-let P = Object.assign({name:'', av:{p:'reel'}, xp:0, coins:0, games:0, wins:0, badges:[], day:null, dstreak:0, seen:[], lastE:0, rt:1000, best:0, wk:'', wkPts:0, owned:[], bg:'bg_default'}, store.get('mmt-profile', {}));
+let P = Object.assign({name:'', av:{p:'boy'}, xp:0, coins:0, games:0, wins:0, badges:[], day:null, dstreak:0, seen:[], lastE:0, rt:1000, best:0, wk:'', wkPts:0, owned:[], bg:'bg_default'}, store.get('mmt-profile', {}));
 P.av = cleanAv(P.av); if (!Array.isArray(P.owned)) P.owned=[];
 if (!P.bgv){ // v2: Teal Glow + Royal Velvet became the free default; refund anyone who bought them
   const refund = {bg_teal:400, bg_velvet:500};
@@ -599,6 +604,7 @@ if (!P.bgv){ // v2: Teal Glow + Royal Velvet became the free default; refund any
   P.bgv = 2;
 }
 if (!BGS[P.bg] || BGS[P.bg].hidden) P.bg = 'bg_default';
+if (P.av && ICON_AV.includes(P.av.p)) P.av = Object.assign({}, P.av, {p:'boy'});
 if (!P.petv){ // v5: picture pets replaced the drawn pets; refund them
   for (const k of Object.keys(OLD_PETS)) if (P.owned.includes(k)){ P.coins = (P.coins||0) + OLD_PETS[k]; P.owned = P.owned.filter(x=>x !== k); }
   P.petv = true;
@@ -615,7 +621,7 @@ if (!P.frv){ // v3: frames were replaced by pets; refund any frames bought
 }
 if (!P.avv){ // v2: picture avatars replaced the old icon avatars in the shop; refund them
   for (const k of OLD_PREMIUM) if (P.owned.includes(k)){ P.coins = (P.coins||0) + (AV[k].$||0); P.owned = P.owned.filter(x=>x !== k); }
-  if (P.av && OLD_PREMIUM.includes(P.av.p)) P.av = Object.assign({}, P.av, {p:'reel'});
+  if (P.av && OLD_PREMIUM.includes(P.av.p)) P.av = Object.assign({}, P.av, {p:'boy'});
   P.avv = 2;
 } if (!Array.isArray(P.badges)) P.badges=[]; if (!Array.isArray(P.seen)) P.seen=[];
 function saveP(){ store.set('mmt-profile', P); }
