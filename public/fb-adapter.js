@@ -33,8 +33,9 @@ function makeRoom(db, uid, tab){
       for (const h of handlers) setTimeout(() => { try { h({peers:list, joined:[], left:[], updated:[]}); } catch (e) { console.error(e); } }, 0);
     };
     try {
-      await onDisconnect(mine).remove();
+      // Create our entry first: the rules check the disconnect cleanup against existing data.
       await set(mine, {uid, at: serverTimestamp(), p: {}});
+      await onDisconnect(mine).remove();
     } catch (e) { throw err('upstream_error', String(e && e.message)); }
     const unsub = onValue(base, snap => { last = snap.val() || {}; build(); },
       e => { for (const h of errHandlers) try { h({code:'upstream_error', message:String(e && e.message)}); } catch (x) {} });
