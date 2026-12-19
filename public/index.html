@@ -87,6 +87,11 @@ input.code{font:800 30px 'Bricolage Grotesque',sans-serif;letter-spacing:.3em;te
 #shopGrid .item[aria-pressed=true]{border:2px solid var(--gold)}
 #shopGrid .item .nm{font-size:13px;font-weight:600}
 #catSeg{row-gap:6px}
+.mixcats{display:flex;flex-wrap:wrap;gap:6px}
+.mixcats button{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.22);background:rgba(20,14,36,.62);color:var(--text);font:600 13px Inter,sans-serif;cursor:pointer}
+.mixcats button[aria-pressed=true]{background:linear-gradient(#FFE27A,#F5B841);color:#1A1230;border-color:#FFD23F}
+.mixcats button:disabled{cursor:default}
+.mixcats button:disabled[aria-pressed=false]{opacity:.55}
 #catSeg button{font-size:13px;padding:0 2px}
 #shopSeg button{font-size:12px;padding:0 1px}
 .screen h1,.screen > p,.screen label,.screen > .between .small,.screen > .row .small,#homeName,.codebox,.screen > span.small{text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.35)}
@@ -345,6 +350,7 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
     <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-labelledby="catLabel" id="catSeg">
       <button data-cat="mix">Mixed</button><button data-cat="movies">Movies</button><button data-cat="music">Music</button><button data-cat="food">Food</button><button data-cat="sports">Sports</button><button data-cat="history">History</button><button data-cat="celebs">Celebrities</button>
     </div>
+    <div class="col hide" style="gap:6px" id="mixBox"><span class="small muted" id="mixHint">Mixed uses these categories. Tap to turn them on or off.</span><div class="mixcats" role="group" aria-label="Categories in Mixed" id="mixCats"></div></div>
   </div>
   <div class="col" style="gap:8px"><label id="chatLabel">Chat</label>
     <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-labelledby="chatLabel" id="cmSeg">
@@ -779,9 +785,12 @@ function byJoin(list){ return list.slice().sort((a,b)=>((+a.presence.t||0)-(+b.p
 
 const PH = ['lobby','q','rev','end'], CATS = ['mix','movies','music','food','sports','history','celebs'];
 function num(x, lo, hi, d){ x = Number(x); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; }
+const MIX_KEYS = ['movies','music','food','sports','history','celebs'];
+function cleanMc(v){ const a = Array.isArray(v) ? MIX_KEYS.filter(k=>v.includes(k)) : []; return a.length ? a : MIX_KEYS.slice(); }
 function cleanG(g){
   if (!g || typeof g !== 'object') return null;
   const o = {e:num(g.e,0,3e9,0), h:num(g.h,0,1e6,0), ph:PH.includes(g.ph)?g.ph:'lobby', cat:CATS.includes(g.cat)?g.cat:'mix', n:[5,10,15].includes(g.n)?g.n:10};
+  o.mc = cleanMc(g.mc);
   o.cm = ['all','quick','off'].includes(g.cm) ? g.cm : 'all';
   o.kick = Array.isArray(g.kick) ? g.kick.filter(x=>typeof x === 'string' && x.length < 80).slice(-30) : [];
   if (o.ph === 'lobby') return o;
@@ -801,14 +810,15 @@ function cleanG(g){
 // options in a shared, seeded order; value = original index (0 = correct)
 function optionOrder(g){ return shuffle([0,1,2,3], mulberry(g.e*31 + g.qi*7 + 1)); }
 
-function pickIds(cat, n){
+function pickIds(cat, n, mc){
   const CN = {movies:'Movies', music:'Music', food:'Food', sports:'Sports', history:'History', celebs:'Celebrities'};
-  const pool = BANK.map((q,i)=>i).filter(i=> cat === 'mix' || BANK[i].c === CN[cat]);
+  const mixOn = cleanMc(mc).map(k=>CN[k]);
+  const pool = BANK.map((q,i)=>i).filter(i=> cat === 'mix' ? mixOn.includes(BANK[i].c) : BANK[i].c === CN[cat]);
   const seen = new Set(P.seen);
   const take = (list, k) => { const f = shuffle(list.filter(i=>!seen.has(i))); return (f.length >= k ? f : f.concat(shuffle(list.filter(i=>seen.has(i))))).slice(0, k); };
   let pick;
   if (cat === 'mix'){ // spread evenly across the categories
-    const cats = Object.values(CN), per = cats.map((c, k)=>Math.floor(n/cats.length) + (k < n % cats.length ? 1 : 0));
+    const cats = mixOn, per = cats.map((c, k)=>Math.floor(n/cats.length) + (k < n % cats.length ? 1 : 0));
     const order = shuffle(cats.map((c,k)=>k)); pick = [];
     order.forEach((k, idx)=>{ pick = pick.concat(take(pool.filter(i=>BANK[i].c === cats[k]), per[idx])); });
   } else pick = take(pool, n);
@@ -824,11 +834,11 @@ function publish(){
   if (mode === 'room') pres({host:true, g});
   applyG(g, true);
 }
-function newLobby(prev){ return {e:rnd(), h:prev ? prev.h : 1, ph:'lobby', cat:prev ? prev.cat : 'mix', n:prev ? prev.n : 10, cm:prev && prev.cm ? prev.cm : 'all', kick:prev && prev.kick ? prev.kick.slice() : []}; }
+function newLobby(prev){ return {e:rnd(), h:prev ? prev.h : 1, ph:'lobby', cat:prev ? prev.cat : 'mix', mc:prev ? cleanMc(prev.mc) : cleanMc(P.mc), n:prev ? prev.n : 10, cm:prev && prev.cm ? prev.cm : 'all', kick:prev && prev.kick ? prev.kick.slice() : []}; }
 function startGame(){
   if (!iAmHost) return;
   const ps = byJoin(peersList()).slice(0, MAXP);
-  G = {e:rnd(), h:G.h, ph:'q', cat:G.cat, n:G.n, cm:G.cm || 'all', kick:(G.kick || []).slice(), ids:pickIds(G.cat, G.n), qi:0, pl:ps.map(p=>p.peer),
+  G = {e:rnd(), h:G.h, ph:'q', cat:G.cat, mc:cleanMc(G.mc), n:G.n, cm:G.cm || 'all', kick:(G.kick || []).slice(), ids:pickIds(G.cat, G.n, G.mc), qi:0, pl:ps.map(p=>p.peer),
        nm:Object.fromEntries(ps.map(p=>[p.peer, cleanName(p.presence.n)])), rt:Object.fromEntries(ps.map(p=>[p.peer, Math.round(num(p.presence.rt,0,4000,1000))])), sc:{}, st:{}, mx:{}, cnt:{}, fast:{}, rc:{}};
   qStart = Date.now(); publish();
 }
@@ -944,6 +954,12 @@ function renderLobby(){
   if (ps.length > MAXP) seats.append(h('p', {class:'small muted'}, `${ps.length - MAXP} watching (the game has room for ${MAXP} players)`));
   const g = G || newLobby();
   document.querySelectorAll('#catSeg button').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.cat===g.cat)); b.disabled = !iAmHost; });
+  { const on = cleanMc(g.mc), box = $('#mixCats');
+    $('#mixBox').classList.toggle('hide', g.cat !== 'mix');
+    $('#mixHint').textContent = iAmHost ? 'Mixed uses these categories. Tap to turn them on or off.' : 'Categories in this Mixed game:';
+    const sig = on.join() + '|' + iAmHost; if (box.dataset.sig !== sig){ box.dataset.sig = sig;
+    box.replaceChildren(...MIX_KEYS.map(k=>{ const lit = on.includes(k), lbl = $(`#catSeg button[data-cat="${k}"]`).textContent;
+      return h('button', {'aria-pressed':String(lit), disabled:!iAmHost, onclick:()=>toggleMix(k)}, (lit ? '✓ ' : '') + lbl); })); } }
   document.querySelectorAll('#lenSeg button').forEach(b=>{ b.setAttribute('aria-pressed', String(+b.dataset.n===g.n)); b.disabled = !iAmHost; });
   document.querySelectorAll('#cmSeg button').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.cm===(g.cm||'all'))); b.disabled = !iAmHost; });
   $('#cmSeg').parentElement.classList.toggle('hide', solo);
@@ -952,6 +968,13 @@ function renderLobby(){
   $('#waitHost').classList.toggle('hide', iAmHost);
 }
 document.querySelectorAll('#catSeg button').forEach(b=>b.addEventListener('click', ()=>{ if (!iAmHost) return; G.cat = b.dataset.cat; publish(); }));
+function toggleMix(k){
+  if (!iAmHost || !G) return;
+  const on = cleanMc(G.mc), has = on.includes(k);
+  if (has && on.length === 1){ toast('Keep at least one category on'); return; }
+  G.mc = has ? on.filter(x=>x !== k) : MIX_KEYS.filter(x=>x === k || on.includes(x));
+  P.mc = G.mc.slice(); saveP(); sfx('pick'); publish();
+}
 document.querySelectorAll('#lenSeg button').forEach(b=>b.addEventListener('click', ()=>{ if (!iAmHost) return; G.n = +b.dataset.n; publish(); }));
 document.querySelectorAll('#cmSeg button').forEach(b=>b.addEventListener('click', ()=>{ if (!iAmHost) return; G.cm = b.dataset.cm; publish(); }));
 $('#startBtn').addEventListener('click', startGame);
