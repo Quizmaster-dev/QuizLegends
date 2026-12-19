@@ -365,6 +365,8 @@ function crowd(){ const r = mulberry(7); let s = ''; for (let x = -10; x < 400; 
 function scatter(icons, n, seed, color){ const r = mulberry(seed); let s = ''; for (let i = 0; i < n; i++){ const ic = AV[icons[i % icons.length]].s; s += `<g transform="translate(${(r()*360).toFixed(0)} ${(r()*800).toFixed(0)}) rotate(${(r()*60-30).toFixed(0)}) scale(${(1.6+r()*1.6).toFixed(2)})" fill="none" stroke="${color}" stroke-opacity="${(0.12+r()*0.12).toFixed(2)}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ic}</g>`; } return s; }
 const BGS = {
   bg_marquee:{n:'Midnight Marquee',$:0},
+  bg_teal:{n:'Teal Glow',$:400,svg:()=>`<rect width="390" height="844" fill="#04101E"/><image href="assets/bg-teal.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".3"/>`},
+  bg_velvet:{n:'Royal Velvet',$:500,svg:()=>`<rect width="390" height="844" fill="#1E0B3A"/><image href="assets/bg-velvet.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".35"/>`},
   bg_stars:{n:'Cinema Stars',$:300,svg:()=>`<rect width="390" height="844" fill="#0B0912"/>${starsSvg(160,11,'#EDE9F5',1.6)}<g opacity=".5" fill="none" stroke="#3A3150"><circle cx="320" cy="690" r="120"/><circle cx="320" cy="690" r="44"/><circle cx="320" cy="610" r="22"/><circle cx="320" cy="770" r="22"/><circle cx="240" cy="690" r="22"/><circle cx="400" cy="690" r="22"/></g>`},
   bg_kitchen:{n:'Night Kitchen',$:400,svg:()=>`<defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22140E"/><stop offset="1" stop-color="#0E0B14"/></linearGradient></defs><rect width="390" height="844" fill="url(#kg)"/>${scatter(['pizza','chef','donut','cupcake','popcorn'],26,5,'#F5B841')}`},
   bg_neon:{n:'Neon Arcade',$:500,svg:()=>`<defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12051F"/><stop offset="1" stop-color="#0E0B14"/></linearGradient><linearGradient id="nsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5B841"/><stop offset="1" stop-color="#FF4FD8"/></linearGradient></defs><rect width="390" height="844" fill="url(#ns)"/>${starsSvg(60,3,'#B9AFFF',1.2)}<circle cx="195" cy="520" r="120" fill="url(#nsun)" opacity=".55"/><g fill="#12051F"><rect x="60" y="540" width="270" height="6"/><rect x="60" y="562" width="270" height="9"/><rect x="60" y="586" width="270" height="12"/></g><rect x="0" y="600" width="390" height="244" fill="#0E0B14"/>${neonGrid()}`},
@@ -952,7 +954,7 @@ function weekKey(d = new Date()){
   t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear();
   return y + '-W' + String(Math.ceil(((t - Date.UTC(y,0,1))/864e5 + 1)/7)).padStart(2,'0');
 }
-let DB = null, UID = null, myRef = null, rankWritable = true, rankDocs = null, rankErr = '', rankTab = 'rt', rankChain = Promise.resolve();
+let IS_MOD = false, DB = null, UID = null, myRef = null, rankWritable = true, rankDocs = null, rankErr = '', rankTab = 'rt', rankChain = Promise.resolve();
 function rankBody(){ return {n:P.name, av:P.av, rt:P.rt, xp:P.xp, wins:P.wins, games:P.games, best:P.best||0, coins:P.coins, owned:P.owned.slice(0,80), badges:P.badges.slice(0,20), wk:P.wk||'', wkPts:P.wkPts||0, upd:Date.now()}; }
 function writeRank(){
   if (!myRef || !rankWritable || !P.name) return;
@@ -1124,7 +1126,7 @@ $('#finalShop').addEventListener('click', ()=>openShop(null, 'final'));
 applyBg();
 
 // ---------- moderation: mute, report, remove, ban ----------
-let reportChain = Promise.resolve(), chatMenu = null, kickArm = {peer:null, t:0}, IS_MOD = false, reportDocs = null, banDocs = new Map();
+let reportChain = Promise.resolve(), chatMenu = null, kickArm = {peer:null, t:0}, reportDocs = null, banDocs = new Map();
 const BANNED = new Set();
 if (!Array.isArray(P.muted)) P.muted = [];
 function muteKey(m){ return m.by || ('peer:' + m.peer); }
