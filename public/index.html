@@ -364,9 +364,10 @@ function neonGrid(){ let s = ''; for (let x = -600; x <= 990; x += 60) s += `<li
 function crowd(){ const r = mulberry(7); let s = ''; for (let x = -10; x < 400; x += 26 + r()*10){ const y = 770 + r()*30; s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="13"/><rect x="${(x-20).toFixed(0)}" y="${(y+10).toFixed(0)}" width="40" height="80" rx="16"/>`; if (r() > .7) s += `<path d="M${(x+8).toFixed(0)} ${(y-2).toFixed(0)}l10 -46" stroke="#07050B" stroke-width="7" stroke-linecap="round"/>`; } return `<g fill="#07050B">${s}</g>`; }
 function scatter(icons, n, seed, color){ const r = mulberry(seed); let s = ''; for (let i = 0; i < n; i++){ const ic = AV[icons[i % icons.length]].s; s += `<g transform="translate(${(r()*360).toFixed(0)} ${(r()*800).toFixed(0)}) rotate(${(r()*60-30).toFixed(0)}) scale(${(1.6+r()*1.6).toFixed(2)})" fill="none" stroke="${color}" stroke-opacity="${(0.12+r()*0.12).toFixed(2)}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ic}</g>`; } return s; }
 const BGS = {
+  bg_default:{n:'Teal & Velvet',$:0},
   bg_marquee:{n:'Midnight Marquee',$:0},
-  bg_teal:{n:'Teal Glow',$:400,svg:()=>`<rect width="390" height="844" fill="#04101E"/><image href="assets/bg-teal.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".3"/>`},
-  bg_velvet:{n:'Royal Velvet',$:500,svg:()=>`<rect width="390" height="844" fill="#1E0B3A"/><image href="assets/bg-velvet.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".35"/>`},
+  bg_teal:{hidden:true,n:'Teal Glow',$:0,svg:()=>`<rect width="390" height="844" fill="#04101E"/><image href="assets/bg-teal.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".3"/>`},
+  bg_velvet:{hidden:true,n:'Royal Velvet',$:0,svg:()=>`<rect width="390" height="844" fill="#1E0B3A"/><image href="assets/bg-velvet.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".35"/>`},
   bg_stars:{n:'Cinema Stars',$:300,svg:()=>`<rect width="390" height="844" fill="#0B0912"/>${starsSvg(160,11,'#EDE9F5',1.6)}<g opacity=".5" fill="none" stroke="#3A3150"><circle cx="320" cy="690" r="120"/><circle cx="320" cy="690" r="44"/><circle cx="320" cy="610" r="22"/><circle cx="320" cy="770" r="22"/><circle cx="240" cy="690" r="22"/><circle cx="400" cy="690" r="22"/></g>`},
   bg_kitchen:{n:'Night Kitchen',$:400,svg:()=>`<defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22140E"/><stop offset="1" stop-color="#0E0B14"/></linearGradient></defs><rect width="390" height="844" fill="url(#kg)"/>${scatter(['pizza','chef','donut','cupcake','popcorn'],26,5,'#F5B841')}`},
   bg_neon:{n:'Neon Arcade',$:500,svg:()=>`<defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12051F"/><stop offset="1" stop-color="#0E0B14"/></linearGradient><linearGradient id="nsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5B841"/><stop offset="1" stop-color="#FF4FD8"/></linearGradient></defs><rect width="390" height="844" fill="url(#ns)"/>${starsSvg(60,3,'#B9AFFF',1.2)}<circle cx="195" cy="520" r="120" fill="url(#nsun)" opacity=".55"/><g fill="#12051F"><rect x="60" y="540" width="270" height="6"/><rect x="60" y="562" width="270" height="9"/><rect x="60" y="586" width="270" height="12"/></g><rect x="0" y="600" width="390" height="244" fill="#0E0B14"/>${neonGrid()}`},
@@ -462,15 +463,22 @@ function sfx(n){ if (!soundOn()) return; try { SFX[n](); } catch(e){} }
 const CHECK = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#0E0B14" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 // ---------- profile ----------
-let P = Object.assign({name:'', av:{p:'reel'}, xp:0, coins:0, games:0, wins:0, badges:[], day:null, dstreak:0, seen:[], lastE:0, rt:1000, best:0, wk:'', wkPts:0, owned:[], bg:'bg_marquee'}, store.get('mmt-profile', {}));
-P.av = cleanAv(P.av); if (!Array.isArray(P.owned)) P.owned=[]; if (!BGS[P.bg]) P.bg='bg_marquee'; if (!Array.isArray(P.badges)) P.badges=[]; if (!Array.isArray(P.seen)) P.seen=[];
+let P = Object.assign({name:'', av:{p:'reel'}, xp:0, coins:0, games:0, wins:0, badges:[], day:null, dstreak:0, seen:[], lastE:0, rt:1000, best:0, wk:'', wkPts:0, owned:[], bg:'bg_default'}, store.get('mmt-profile', {}));
+P.av = cleanAv(P.av); if (!Array.isArray(P.owned)) P.owned=[];
+if (!P.bgv){ // v2: Teal Glow + Royal Velvet became the free default; refund anyone who bought them
+  const refund = {bg_teal:400, bg_velvet:500};
+  for (const k of Object.keys(refund)) if (P.owned.includes(k)){ P.coins = (P.coins||0) + refund[k]; P.owned = P.owned.filter(x=>x !== k); }
+  if (!P.bg || P.bg === 'bg_marquee' || P.bg === 'bg_teal' || P.bg === 'bg_velvet') P.bg = 'bg_default';
+  P.bgv = 2;
+}
+if (!BGS[P.bg] || BGS[P.bg].hidden) P.bg = 'bg_default'; if (!Array.isArray(P.badges)) P.badges=[]; if (!Array.isArray(P.seen)) P.seen=[];
 function saveP(){ store.set('mmt-profile', P); }
 function levelInfo(xp){ let L=1, need=200, acc=0; while (xp >= acc+need){ acc+=need; L++; need=200+100*(L-1); } return {L, into:xp-acc, need, title:TITLES[Math.min(TITLES.length-1, Math.floor((L-1)/3))]}; }
 function nextTitle(L){ const i = Math.floor((L-1)/3); return i+1 < TITLES.length ? {t:TITLES[i+1], at:(i+1)*3+1} : null; }
 
 // ---------- screens ----------
 let screen = '';
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+id)); screen=id; window.scrollTo(0,0); updateFab(); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+id)); screen=id; window.scrollTo(0,0); updateFab(); if (typeof applyBg === 'function') try { applyBg(); } catch(e){} }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{ show(b.dataset.go); if(b.dataset.go==='home') renderHome(); }));
 
 // profile screen
@@ -1057,7 +1065,11 @@ $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
 // ---------- shop ----------
 let shopTab = 'avatars', shopFrom = 'home', confirmId = null, confirmT = 0;
 const DEF_BG = document.getElementById('bg').innerHTML;
-function applyBg(){ const b = BGS[P.bg]; document.getElementById('bg').innerHTML = b && b.svg ? b.svg() : DEF_BG; }
+const GAME_SCREENS = ['lobby','game','final'];
+let bgShown = '';
+function bgFor(id, scr){ return id === 'bg_default' ? (GAME_SCREENS.includes(scr) ? 'bg_velvet' : 'bg_teal') : id; }
+function bgSvg(id){ const b = BGS[id]; return b && b.svg ? b.svg() : DEF_BG; }
+function applyBg(){ const id = bgFor(P.bg, screen); if (id === bgShown) return; bgShown = id; document.getElementById('bg').innerHTML = bgSvg(id); }
 function itemInfo(kind, id){
   if (kind === 'avatars') return {n:AV[id].n || id, price:AV[id].$ || 0};
   if (kind === 'frames') return id === 'fr_none' ? {n:'No frame', price:0} : {n:FRAMES[id].n, price:FRAMES[id].$};
@@ -1073,21 +1085,22 @@ function isOn(kind, id){
 function owns(kind, id){ return itemInfo(kind, id).price === 0 || P.owned.includes(id); }
 function shopIds(kind){
   if (kind === 'avatars') return Object.keys(AV).filter(id=>!FREE_AV.includes(id)).sort((a,b)=>AV[a].$-AV[b].$);
-  if (kind === 'frames') return FRAME_LIST; if (kind === 'names') return NC_LIST; return Object.keys(BGS);
+  if (kind === 'frames') return FRAME_LIST; if (kind === 'names') return NC_LIST; return Object.keys(BGS).filter(k=>!BGS[k].hidden);
 }
 function preview(kind, id){
   if (kind === 'avatars') return avatar(Object.assign({}, P.av, {img:null, p:id}), 60);
   if (kind === 'frames') return avatar(Object.assign({}, P.av, {fr:id === 'fr_none' ? null : id}), 60);
   if (kind === 'names') return h('span', {class:'disp', style:`font-size:18px;font-weight:800;min-height:60px;display:flex;align-items:center;max-width:100%;overflow:hidden;${id === 'nc_none' ? '' : NCOL[id].css}`}, P.name || 'Player');
-  const b = BGS[id], box = h('span', {style:'width:100%;height:150px;border-radius:12px;overflow:hidden;display:block;background:#0E0B14'});
-  box.innerHTML = `<svg width="100%" height="150" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${b.svg ? b.svg() : DEF_BG}</svg>`;
+  const box = h('span', {style:'width:100%;height:150px;border-radius:12px;overflow:hidden;display:flex;background:#0E0B14'});
+  const pic = k => `<svg width="100%" height="150" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="flex:1;min-width:0">${bgSvg(k)}</svg>`;
+  box.innerHTML = id === 'bg_default' ? pic('bg_teal') + pic('bg_velvet') : pic(id);
   return box;
 }
 function openShop(tab, from){ shopTab = tab || shopTab; shopFrom = from || screen || 'home'; confirmId = null; show('shop'); renderShop(); }
 function renderShop(){
   $('#shopCoins').textContent = P.coins.toLocaleString('en');
   document.querySelectorAll('#shopSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.k === shopTab)));
-  $('#shopHint').textContent = {avatars:'Bought avatars appear in your avatar picker. Everyone in your games sees them.', frames:'A ring around your avatar, seen by other players.', backgrounds:'Scenes change the background on your own screen.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
+  $('#shopHint').textContent = {avatars:'Bought avatars appear in your avatar picker. Everyone in your games sees them.', frames:'A ring around your avatar, seen by other players.', backgrounds:'Scenes change the background on your own screen. The standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
   const grid = $('#shopGrid'); grid.style.gridTemplateColumns = shopTab === 'backgrounds' ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))'; grid.replaceChildren();
   if (confirmId && Date.now() - confirmT > 4000) confirmId = null;
   for (const id of shopIds(shopTab)){
