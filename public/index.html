@@ -111,6 +111,21 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .rrow.me{background:var(--card2);border:2px solid var(--violet)}
 .rrow .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rpos{width:28px;font-weight:700;color:var(--mute);text-align:center;flex-shrink:0}
+/* ---- image button skins (9-slice: the rounded ends keep their shape at any width) ---- */
+.btn.gold,.btn.ghost,.btn.violet,.btn.danger,.btn:disabled,.opt,.opt.picked,.opt.right,.opt.wrong,.seg button[aria-pressed=true],.quick button{border:0 solid transparent;border-image-slice:45 fill;border-image-width:18px;border-image-repeat:stretch;background:transparent!important;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.btn.gold,.seg button[aria-pressed=true],.opt.picked{border-image-source:url(assets/btn-gold.png);color:#2B1A00!important;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.btn.ghost,.quick button,.opt{border-image-source:url(assets/btn-blue.png)}
+.btn.violet{border-image-source:url(assets/btn-purple.png);color:#fff!important}
+.btn.danger{border-image-source:url(assets/btn-red.png);color:#fff!important}
+.opt.right{border-image-source:url(assets/btn-green.png);color:#05250D!important;text-shadow:0 1px 0 rgba(255,255,255,.3)}
+.opt.wrong{border-image-source:url(assets/btn-red.png)}
+.btn:disabled,.opt:disabled:not(.right):not(.wrong):not(.picked){border-image-source:url(assets/btn-gray.png);color:#D5DAE4!important;opacity:1}
+.opt .k{background:rgba(0,0,0,.28);color:#fff}
+.opt.picked .k{background:rgba(0,0,0,.16);color:#2B1A00}
+.opt.right .k{background:#05250D;color:#5BF08A}
+.opt.wrong .k{background:rgba(0,0,0,.3);color:#fff}
+.seg button[aria-pressed=true]:disabled{border-image-source:url(assets/btn-gold.png);color:#2B1A00!important;opacity:.8}
+.quick button{min-height:40px}
 </style>
 </head>
 <body>
@@ -160,7 +175,7 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <div class="bar"><div id="homeBar" style="width:0"></div></div>
     <span class="small muted" id="homeNext"></span>
   </div>
-  <button class="btn ghost hide" id="modBtn" style="color:#FF8A5B">Moderation <span id="modCount"></span></button>
+  <button class="btn danger hide" id="modBtn">Moderation <span id="modCount"></span></button>
   <button class="card row" id="rankCard" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;gap:14px">
     <span id="homeEmb"></span>
     <span class="col" style="gap:2px;flex:1;min-width:0"><span class="small muted">Your rank</span><span class="disp" style="font-size:19px;font-weight:700" id="homeTier"></span><span class="small muted" id="homeRankNote"></span></span>
@@ -172,12 +187,12 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <h2 style="font-size:28px;font-weight:800;line-height:1.05">Play with friends</h2>
     <span style="font-size:14px">Same questions, same clock. Fastest right answer scores most.</span>
     <div class="row" style="gap:10px;margin-top:4px">
-      <button class="btn" style="background:#0E0B14;color:var(--gold);flex:1" id="createBtn" disabled>Create game</button>
-      <button class="btn" style="background:rgba(14,11,20,.12);color:#1A1206;border:1.5px solid #1A1206;flex:1" id="joinBtn" disabled>Join</button>
+      <button class="btn ghost" style="flex:1" id="createBtn" disabled>Create game</button>
+      <button class="btn ghost" style="flex:1" id="joinBtn" disabled>Join</button>
     </div>
     <span class="small" id="mpNote">Connecting multiplayer…</span>
   </div>
-  <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" id="soloBtn">Solo practice</button><button class="btn ghost" style="flex:1" id="shopBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5B841" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Shop</button></div>
+  <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" id="soloBtn">Solo practice</button><button class="btn violet" style="flex:1" id="shopBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5B841" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Shop</button></div>
   <div class="stats">
     <div class="stat"><b id="stGames">0</b><span class="small muted">games</span></div>
     <div class="stat"><b id="stWins" style="color:var(--gold)">0</b><span class="small muted">wins</span></div>
@@ -288,9 +303,9 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <div class="col" id="newBadges"></div>
   <div style="margin-top:auto" class="col">
     <button class="btn gold" id="againBtn">Play again</button>
-    <button class="btn ghost" id="finalShop">Spend coins in the shop</button>
+    <button class="btn violet" id="finalShop">Spend coins in the shop</button>
     <p class="muted small hide" style="text-align:center" id="againWait">Waiting for the host to start another round…</p>
-    <button class="btn ghost" id="leaveFinal">Leave</button>
+    <button class="btn danger" id="leaveFinal">Leave</button>
   </div>
 </section>
 </main>
@@ -1179,7 +1194,7 @@ function renderMod(){
       h('p', {style:'word-break:break-word'}, `“${r.text}”`),
       h('span', {class:'small muted'}, `Game ${r.room || '?'} · player ID ${r.target || 'unknown'}`),
       h('div', {class:'row', style:'gap:8px'},
-        r.target ? h('button', {class:'btn', style:`flex:1;min-height:44px;${banned ? 'background:#241D33;color:#B9AFFF' : 'background:#FF6B6B;color:#0E0B14'}`, onclick:()=>banTarget(r, !banned)}, banned ? 'Unban' : 'Ban player') : null,
+        r.target ? h('button', {class:banned ? 'btn ghost' : 'btn danger', style:'flex:1;min-height:44px', onclick:()=>banTarget(r, !banned)}, banned ? 'Unban' : 'Ban player') : null,
         h('button', {class:'btn ghost', style:'flex:1;min-height:44px', onclick:()=>dismissReport(r)}, 'Dismiss'))));
   }
   const bl = $('#modBans'); bl.replaceChildren();
@@ -1277,8 +1292,8 @@ function renderChat(){
       h('span', {class:'small muted'}, `${m.name}: “${m.x}”`),
       h('div', {class:'row', style:'gap:8px;flex-wrap:wrap'},
         h('button', {class:'btn ghost', style:'min-height:44px;flex:1', onclick:()=>{ toggleMute(m); chatMenu = null; renderChat(); }}, muted ? 'Unmute' : 'Mute'),
-        h('button', {class:'btn ghost', style:'min-height:44px;flex:1;color:#FF8A5B', onclick:()=>{ reportMsg(m); chatMenu = null; renderChat(); }}, 'Report'),
-        iAmHost && mode === 'room' ? h('button', {class:'btn ghost', style:'min-height:44px;flex:1;color:#FF6B6B', onclick:()=>{ kickIds([m.peer, m.by]); toast(`${m.name} was removed from the game.`); chatMenu = null; renderChat(); }}, 'Remove') : null,
+        h('button', {class:'btn danger', style:'min-height:44px;flex:1', onclick:()=>{ reportMsg(m); chatMenu = null; renderChat(); }}, 'Report'),
+        iAmHost && mode === 'room' ? h('button', {class:'btn danger', style:'min-height:44px;flex:1', onclick:()=>{ kickIds([m.peer, m.by]); toast(`${m.name} was removed from the game.`); chatMenu = null; renderChat(); }}, 'Remove') : null,
         h('button', {class:'btn ghost', style:'min-height:44px;flex:1', onclick:()=>{ chatMenu = null; renderChat(); }}, 'Cancel'))));
   }
   if (atEnd || list.length && list[list.length-1].mine) box.scrollTop = box.scrollHeight;
