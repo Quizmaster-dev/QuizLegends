@@ -131,7 +131,15 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .seg button[aria-pressed=true]:disabled{border-image-source:url(assets/btn-gold.png);color:#2B1A00!important;opacity:.8}
 .quick button{min-height:40px}
 .withpet{position:relative;display:inline-block;flex-shrink:0}
-.withpet .pet{position:absolute}
+.withpet .pet{position:absolute;z-index:2}
+.framed{position:relative;display:inline-block;flex-shrink:0;vertical-align:middle}
+.framed>.av{position:relative;z-index:0}
+.frimg{position:absolute;z-index:1;pointer-events:none;max-width:none;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.rkrow{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:12px}
+.rkrow.cur{background:rgba(255,210,63,.14);outline:1.5px solid rgba(255,210,63,.6)}
+.rkrow.lock{opacity:.55}
+.rkprog{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:3px}
+.rkprog>i{display:block;height:100%;background:linear-gradient(90deg,#FFD23F,#FF7AB6)}
 .pet{display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));animation:petbob 2.4s ease-in-out infinite}
 @keyframes petbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media (prefers-reduced-motion: reduce){.pet{animation:none}}
@@ -498,7 +506,7 @@ for (const [k, n, price] of PIC_PETS) PETS['pp_' + k] = {n, $:price, pic:'assets
 const OLD_PETS = {pet_chick:150, pet_kitten:150, pet_puppy:150, pet_bunny:200, pet_frog:200, pet_slime:250, pet_penguin:250, pet_owl:300, pet_foxkit:300, pet_dragon:500};
 const PET_LIST = ['pet_none', ...Object.keys(PETS)];
 function petEl(id, size){ const p = PETS[id]; if (!p) return null; const e = h('span', {class:'pet', 'aria-hidden':'true', style:`width:${size}px;height:${size}px`}); e.append(h('img', {src:p.pic, alt:'', width:size, height:size, loading:'lazy', decoding:'async', style:'width:100%;height:100%;object-fit:contain;display:block'})); return e; }
-function withPet(av, size, petSize){ const a = avatar(av, size), pet = av && typeof av === 'object' ? petEl(av.pet, petSize) : null; if (!pet) return a; const w = h('span', {class:'withpet', style:`width:${size + Math.round(petSize*.55)}px;height:${size}px`}); pet.style.left = (size - Math.round(petSize*.45)) + 'px'; pet.style.top = (size - petSize + 2) + 'px'; w.append(a, pet); return w; }
+function withPet(av, size, petSize, r){ const a = r == null ? avatar(av, size) : framed(avatar(av, size), r, size), pet = av && typeof av === 'object' ? petEl(av.pet, petSize) : null; if (!pet) return a; const w = h('span', {class:'withpet', style:`width:${size + Math.round(petSize*.55)}px;height:${size}px`}); pet.style.left = (size - Math.round(petSize*.45)) + 'px'; pet.style.top = (size - petSize + 2) + 'px'; w.append(a, pet); return w; }
 
 // ---------- word filter: English and Norwegian swear words and slurs ----------
 // Stems match the start of a word; exact words must match the whole word.
@@ -650,7 +658,7 @@ function renderProfile(){
   renderProfileSel();
 }
 function renderProfileSel(){
-  $('#avPreview').replaceChildren(withPet(draftAv, 104, 60));
+  $('#avPreview').replaceChildren(withPet(draftAv, 104, 60, myRk()));
   [...$('#avGrid').children].forEach(b=>{ if (b.dataset.id) b.setAttribute('aria-pressed', String(!draftAv.img && draftAv.p===b.dataset.id)); });
 }
 $('#photoInput').addEventListener('change', e=>{
@@ -688,7 +696,7 @@ $('#soundBtn').addEventListener('click', ()=>{ P.sound = !soundOn(); saveP(); re
 function renderHome(){
   renderSoundBtn();
   renderRankCard();
-  $('#homeAv').replaceChildren(withPet(P.av, 48, 28));
+  $('#homeAv').replaceChildren(withPet(P.av, 48, 28, myRk()));
   $('#homeName').replaceChildren(h('span', {style:nameCss(P.av)}, P.name)); $('#homeName').style.cssText = 'font-size:22px;font-weight:700';
   $('#homeStreak').textContent = P.dstreak; $('#homeCoins').textContent = P.coins.toLocaleString('en');
   const li = levelInfo(P.xp);
@@ -723,7 +731,7 @@ const unsubs = [];
 
 function pres(patch){ if (!R) return; R.presence(patch).catch(e=>{ if (e && e.code === 'invalid_argument' && P.av.img){ R.presence(Object.assign({}, patch, {av:{p:'star'}})).catch(()=>{}); toast('Your photo is too big to share right now, so others see a star.'); } }); }
 function peersList(){
-  if (mode === 'solo') return [{peer:'me', sameTab:true, presence:{n:P.name, av:P.av, t:0}}];
+  if (mode === 'solo') return [{peer:'me', sameTab:true, presence:{n:P.name, av:P.av, t:0, rk:myRk()}}];
   return R ? R.peers().filter(p=>p.kind==='viewer' && !blockedPeer(p)) : [];
 }
 function presOf(peer){ const p = peersList().find(x=>x.peer===peer); return p ? (p.presence||{}) : null; }
@@ -886,9 +894,9 @@ function renderLobby(){
     const p = ps[i];
     if (!p){ seats.append(h('div', {class:'seat empty'}, h('span', {class:'av', style:'width:44px;height:44px;border:1.5px dashed #3A3150'}), 'Waiting for a player…')); continue; }
     const pr = p.presence || {};
-    seats.append(h('div', {class:'seat'}, withPet(pr.av, 44, 26),
+    seats.append(h('div', {class:'seat'}, withPet(pr.av, 44, 26, pr.rk),
       h('span', {class:'col', style:'flex:1;gap:2px;min-width:0'}, h('span', {class:'nm', style:nameCss(pr.av)}, pr.n ? cleanName(pr.n) : 'Joining…'),
-        h('span', {class:'small muted row', style:'gap:4px'}, emblem(num(pr.rt,0,4000,1000), 16), `${tierOf(num(pr.rt,0,4000,1000)).n} · ${Math.round(num(pr.rt,0,4000,1000))}`)),
+        h('span', {class:'small muted'}, `${RANKS[rkIdx(pr.rk)].n} · Rating ${Math.round(num(pr.rt,0,4000,1000))}`)),
       p.peer === hostPeer && !solo ? h('span', {class:'tag', style:'background:#FFD23F;color:#2B1A00'}, 'Host') : null,
       p.sameTab ? h('span', {class:'tag', style:'background:rgba(255,255,255,.9);color:#2A1A5E'}, 'You') : null,
       iAmHost && !solo && !p.sameTab ? h('button', {class:'tag', style:`border:1px solid #3A3150;background:${kickArm.peer === p.peer && Date.now() - kickArm.t < 4000 ? '#FF6B6B;color:#0E0B14' : 'transparent;color:#A49DB5'};cursor:pointer;min-height:32px`, 'aria-label':`Remove ${cleanName(pr.n)} from the game`, onclick:()=>kickTap(p)}, kickArm.peer === p.peer && Date.now() - kickArm.t < 4000 ? 'Remove?' : 'Remove') : null));
@@ -911,6 +919,7 @@ $('#startBtn').addEventListener('click', startGame);
 // ---------- game ----------
 function playerName(p){ const pr = presOf(p); return pr && pr.n ? cleanName(pr.n) : (G.nm[p] || 'Player'); }
 function playerAv(p){ const pr = presOf(p); return pr ? pr.av : null; }
+function playerRk(p){ const pr = presOf(p); return pr ? rkIdx(pr.rk) : 0; }
 function renderGame(){
   if (!G || !G.ids) return;
   const q = BANK[G.ids[G.qi]], rev = G.ph === 'rev', inGame = G.pl.includes(myPeer);
@@ -991,7 +1000,7 @@ function timerTick(){
 // ---------- final + rewards ----------
 function giveRewards(g){
   if (P.lastE === g.e || !g.pl.includes(myPeer)) return;
-  const before = levelInfo(P.xp);
+  const before = levelInfo(P.xp), rkBefore = myRk();
   const rk = ranking(g), rank = rk.findIndex(r=>r.p===myPeer) + 1, multi = g.pl.length > 1;
   const correct = g.cnt[myPeer]||0, score = g.sc[myPeer]||0, n = g.ids.length;
   const xp = Math.round(score/4) + correct*10 + (multi && rank === 1 ? 100 : 0);
@@ -1014,7 +1023,9 @@ function giveRewards(g){
   P.best = Math.max(P.best||0, score);
   const wk = weekKey(); if (P.wk !== wk){ P.wk = wk; P.wkPts = 0; } P.wkPts += score;
   P.lastE = g.e; saveP(); writeRank();
-  lastReward = {e:g.e, xp, coins, rank, correct, n, earned, before, after:levelInfo(P.xp), multi, rtBefore, rtAfter:P.rt};
+  lastReward = {e:g.e, xp, coins, rank, correct, n, earned, before, after:levelInfo(P.xp), multi, rtBefore, rtAfter:P.rt, rkBefore, rkAfter:myRk()};
+  if (R) pres({rk:myRk(), rt:P.rt});
+  if (lastReward.rkAfter > rkBefore) setTimeout(()=>sfx('win'), 700);
 }
 function renderFinal(){
   if (!G || !G.pl) return;
@@ -1026,7 +1037,7 @@ function renderFinal(){
     for (const i of order){
       const r = rk[i]; if (!r){ pod.append(h('div')); continue; }
       pod.append(h('div', {class:'pcol'},
-        avatar(playerAv(r.p), i === 0 ? 68 : 54),
+        framed(avatar(playerAv(r.p), i === 0 ? 68 : 54), playerRk(r.p), i === 0 ? 68 : 54),
         h('span', {class:'nm', style:nameCss(playerAv(r.p))}, r.p === myPeer ? 'You' : playerName(r.p)),
         h('div', {class:'block', style:`height:${heights[i]}px;background:${['linear-gradient(180deg,#FFE066,#E0A000 60%,#9C6A00)','linear-gradient(180deg,#F4F7FC,#B8C2D4 60%,#7D879C)','linear-gradient(180deg,#FFC08A,#D9803F 60%,#8E4A1E)'][i]}`},
           h('span', {class:'disp', style:`font-weight:800;font-size:${i===0?30:24}px;color:#1A1206`}, i+1),
@@ -1048,14 +1059,13 @@ function renderFinal(){
     const bar = h('div', {class:'bar'}, h('div', {style:`width:${Math.round(100*a.into/a.need)}%`}));
     $('#finalLevel').replaceChildren(
       h('div', {class:'between'}, h('span', {class:'disp', style:'font-weight:700;font-size:17px'}, up ? `Level up! Level ${a.L} · ${a.title}` : `Level ${a.L} · ${a.title}`), h('span', {class:'small muted'}, `${a.into}/${a.need} XP`)), bar);
-    if (rw.multi){
-      const d = rw.rtAfter - rw.rtBefore, tb = tierOf(rw.rtBefore), ta = tierOf(rw.rtAfter);
-      $('#finalLevel').append(h('div', {class:'row', style:'gap:10px;margin-top:6px'}, emblem(rw.rtAfter, 30),
+    { const ra = RANKS[rkIdx(rw.rkAfter)], up2 = rw.rkAfter > rw.rkBefore, d = rw.rtAfter - rw.rtBefore;
+      $('#finalLevel').append(h('div', {class:'row', style:'gap:10px;margin-top:6px'}, emblem(rw.rkAfter, 40),
         h('span', {class:'col', style:'gap:2px;flex:1'},
-          h('b', {class:'disp', style:'font-size:16px'}, ta.n !== tb.n ? (rw.rtAfter > rw.rtBefore ? `Promoted to ${ta.n}!` : `Dropped to ${ta.n}`) : `${ta.n} rank`),
-          h('span', {class:'small muted'}, `Rating ${rw.rtBefore} → ${rw.rtAfter}`)),
-        h('b', {class:'disp', style:`font-size:20px;color:${d >= 0 ? '#3DD9A0' : '#FF6B6B'}`}, (d >= 0 ? '+' : '') + d)));
-    }
+          h('b', {class:'disp', style:`font-size:16px;color:${up2 ? ra.c : 'inherit'}`}, up2 ? `Rank up! You reached ${ra.n}` : `${ra.n} rank`),
+          h('span', {class:'small muted'}, (rw.multi ? `Rating ${rw.rtBefore} → ${rw.rtAfter} · ` : '') + nextRankText())),
+        rw.multi ? h('b', {class:'disp', style:`font-size:20px;color:${d >= 0 ? '#3DD9A0' : '#FF6B6B'}`}, (d >= 0 ? '+' : '') + d) : null));
+      if (up2) toast(`New avatar frame: ${ra.n}!`); }
     for (const b of rw.earned) $('#newBadges').append(badgeRow(b, true));
   }
   $('#againBtn').classList.toggle('hide', !iAmHost); $('#againWait').classList.toggle('hide', iAmHost || mode === 'solo');
@@ -1073,7 +1083,7 @@ async function enterRoom(c, asHost){
   mode = 'room'; code = c; G = null; lastApplied = null; iAmHost = false; myAns = null; joinT = Date.now(); lastHostSeen = joinT; myPeer = '';
   unsubs.push(R.onPeers(ch=>{ const me = ch.peers.find(p=>p.sameTab); if (me) myPeer = me.peer; sync(); render(); },
     ()=>{ toast('Lost the connection to the game.'); }));
-  pres({n:P.name, av:P.av, t:joinT, rt:P.rt, a:null, host:null, g:null});
+  pres({n:P.name, av:P.av, t:joinT, rt:P.rt, rk:myRk(), a:null, host:null, g:null});
   joinChat(c);
   if (asHost){ iAmHost = true; G = newLobby(); publish(); }
   show('lobby'); renderLobby();
@@ -1102,12 +1112,42 @@ setInterval(()=>{ sync(); hostTick(); if (screen === 'lobby' && mode === 'room')
 setInterval(timerTick, 100);
 
 // ---------- ranks: tiers, rating, leaderboard ----------
-const TIERS = [{n:'Bronze',min:0,c:'#E0A27A'},{n:'Silver',min:900,c:'#C9D1E0'},{n:'Gold',min:1050,c:'#F5B841'},{n:'Platinum',min:1200,c:'#6EC1FF'},{n:'Diamond',min:1350,c:'#B9AFFF'},{n:'Master',min:1500,c:'#FF7AB6'}];
-function tierOf(rt){ let t = TIERS[0]; for (const x of TIERS) if (rt >= x.min) t = x; return t; }
-function emblem(rt, size){
-  const t = tierOf(rt), s = h('span', {class:'emb', style:`width:${size}px;height:${size}px`});
-  s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="${t.c}"/><path d="M12 7l1.5 3 3.3.4-2.4 2.3.6 3.3L12 14.4 9 16l.6-3.3-2.4-2.3 3.3-.4z" fill="#0E0B14" fill-opacity=".55"/></svg>`;
+const RANKS = [
+  {id:'bronze',n:'Bronze',xp:0,g:0,c:'#E0A27A'},
+  {id:'silver',n:'Silver',xp:1000,g:5,c:'#C9D1E0'},
+  {id:'gold',n:'Gold',xp:3000,g:12,c:'#F5B841'},
+  {id:'platinum',n:'Platinum',xp:6000,g:25,c:'#A9C7FF'},
+  {id:'emerald',n:'Emerald',xp:10000,g:40,c:'#3DD9A0'},
+  {id:'sapphire',n:'Sapphire',xp:16000,g:60,c:'#5B8CFF'},
+  {id:'amethyst',n:'Amethyst',xp:24000,g:90,c:'#B46BFF'},
+  {id:'diamond',n:'Diamond',xp:35000,g:130,c:'#D6ECFF'},
+  {id:'mythic',n:'Mythic',xp:50000,g:180,c:'#E35BFF'},
+  {id:'legendary',n:'Legendary',xp:75000,g:250,c:'#FF5468'}];
+const FRG = {"bronze": {"cx": 0.4982, "cy": 0.5131, "d": 0.7665, "ar": 1.0496}, "silver": {"cx": 0.4991, "cy": 0.5134, "d": 0.7665, "ar": 1.0294}, "gold": {"cx": 0.4981, "cy": 0.5089, "d": 0.7737, "ar": 1.0445}, "platinum": {"cx": 0.4964, "cy": 0.5157, "d": 0.7527, "ar": 1.0899}, "emerald": {"cx": 0.4991, "cy": 0.5558, "d": 0.7717, "ar": 1.0924}, "sapphire": {"cx": 0.4983, "cy": 0.5469, "d": 0.7274, "ar": 1.0592}, "amethyst": {"cx": 0.5008, "cy": 0.5163, "d": 0.6546, "ar": 1.0094}, "diamond": {"cx": 0.4954, "cy": 0.4985, "d": 0.6412, "ar": 1.0417}, "mythic": {"cx": 0.4973, "cy": 0.5297, "d": 0.7513, "ar": 1.0592}, "legendary": {"cx": 0.4945, "cy": 0.5402, "d": 0.6552, "ar": 1.0141}};
+function rkIdx(v){ return Math.max(0, Math.min(RANKS.length - 1, Math.floor(num(v,0,RANKS.length - 1,0)))); }
+function rankOf(xp, games){ let i = 0; RANKS.forEach((r, j)=>{ if (xp >= r.xp && games >= r.g) i = j; }); return i; }
+function myRk(){ return rankOf(P.xp, P.games); }
+function frameSrc(r){ return `assets/frame/${RANKS[rkIdx(r)].id}.webp`; }
+function framed(el, r, size){
+  r = rkIdx(r); const f = FRG[RANKS[r].id], W = size*1.06/f.d, m = Math.round(size*.2);
+  const w = h('span', {class:'framed', title:RANKS[r].n + ' rank', style:`width:${size}px;height:${size}px;margin:${Math.round(m*.8)}px ${m}px`});
+  w.append(el, h('img', {class:'frimg', src:frameSrc(r), alt:'', loading:'lazy', decoding:'async', style:`width:${W.toFixed(1)}px;left:${(size/2 - f.cx*W).toFixed(1)}px;top:${(size/2 - f.cy*W*f.ar).toFixed(1)}px`}));
+  return w;
+}
+function emblem(r, size){
+  r = rkIdx(r); const t = RANKS[r], f = FRG[t.id], d = Math.round(size*.62);
+  const core = h('span', {class:'av', style:`width:${d}px;height:${d}px;background:radial-gradient(circle at 35% 30%, #fff8 0, ${t.c} 45%, #0E0B14 130%)`});
+  core.innerHTML = `<svg viewBox="0 0 24 24" width="${Math.round(d*.62)}" height="${Math.round(d*.62)}" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#0E0B14" fill-opacity=".55"/></svg>`;
+  const s = h('span', {class:'emb', style:`width:${size}px;height:${size}px;position:relative`});
+  s.append(framed(core, r, d)); s.firstChild.style.margin = '0';
   return s;
+}
+function nextRankText(){
+  const i = myRk(); if (i + 1 >= RANKS.length) return 'Top rank reached!';
+  const n = RANKS[i+1], parts = [];
+  if (P.xp < n.xp) parts.push(`${(n.xp - P.xp).toLocaleString('en')} XP`);
+  if (P.games < n.g) parts.push(`${n.g - P.games} game${n.g - P.games === 1 ? '' : 's'}`);
+  return `${n.n} in ${parts.join(' + ')}`;
 }
 function weekKey(d = new Date()){
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7;
@@ -1136,23 +1176,23 @@ function sortedRanks(tab){
   return list;
 }
 function renderRankCard(){
-  const t = tierOf(P.rt);
-  $('#homeEmb').replaceChildren(emblem(P.rt, 44));
-  $('#homeTier').textContent = `${t.n} · ${P.rt.toLocaleString('en')}`;
-  let note = 'Beat friends in online games to climb';
-  if (rankDocs && P.games > 0){ const l = sortedRanks('rt'), i = l.findIndex(r=>r.id === UID); if (i >= 0) note = `#${i+1} of ${l.length} ranked players`; }
+  const t = RANKS[myRk()];
+  $('#homeEmb').replaceChildren(emblem(myRk(), 52));
+  $('#homeTier').textContent = t.n; $('#homeTier').style.color = t.c;
+  let note = `Rating ${P.rt.toLocaleString('en')}`;
+  if (rankDocs && P.games > 0){ const l = sortedRanks('rt'), i = l.findIndex(r=>r.id === UID); if (i >= 0) note += ` · #${i+1} of ${l.length}`; }
   if (DB && !rankWritable) note = 'Your rank could not be saved right now';
-  $('#homeRankNote').textContent = note;
+  $('#homeRankNote').replaceChildren(note, h('br'), nextRankText());
 }
 function renderRanks(){
   document.querySelectorAll('#rankSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.t === rankTab)));
   const val = r => rankTab === 'wk' ? `${r.wkPts.toLocaleString('en')} pts` : rankTab === 'xp' ? `${r.xp.toLocaleString('en')} XP` : r.rt.toLocaleString('en');
-  const sub = r => rankTab === 'rt' ? `${tierOf(r.rt).n} · ${r.wins} win${r.wins===1?'':'s'}` : `Level ${levelInfo(r.xp).L} · ${tierOf(r.rt).n}`;
+  const sub = r => rankTab === 'rt' ? `${RANKS[rankOf(r.xp, r.games)].n} · ${r.wins} win${r.wins===1?'':'s'}` : `Level ${levelInfo(r.xp).L} · ${RANKS[rankOf(r.xp, r.games)].n}`;
   const row = (r, i, me) => h('div', {class:'rrow' + (me ? ' me' : '')},
     h('span', {class:'rpos', style: i < 3 ? `color:${['#F5B841','#C9D1E0','#E0A27A'][i]}` : ''}, i >= 0 ? i+1 : '–'),
-    avatar(r.av, 38),
+    framed(avatar(r.av, 36), rankOf(r.xp, r.games), 36),
     h('span', {class:'col', style:'gap:2px;flex:1;min-width:0'}, h('span', {class:'nm', style:nameCss(r.av)}, me ? `${r.n} (you)` : r.n), h('span', {class:'small muted'}, sub(r))),
-    emblem(r.rt, 22), h('b', {style:'min-width:64px;text-align:right'}, val(r)));
+    h('b', {style:'min-width:64px;text-align:right'}, val(r)));
   const list = sortedRanks(rankTab), myI = list.findIndex(r=>r.id === UID);
   const meRow = {id:UID, n:P.name, av:P.av, rt:P.rt, xp:P.xp, wins:P.wins, games:P.games, wk:P.wk, wkPts:P.wk === weekKey() ? P.wkPts : 0};
   $('#rankMe').replaceChildren(row(meRow, myI, true));
@@ -1166,9 +1206,19 @@ function renderRanks(){
   $('#rankNote').textContent = note; $('#rankNote').classList.toggle('hide', !note);
   const rl = $('#rankList'); rl.replaceChildren();
   list.slice(0, 50).forEach((r, i)=>rl.append(row(r, i, r.id === UID)));
-  const g = $('#tierGuide'); g.replaceChildren(h('h2', {style:'font-size:17px'}, 'How ranking works'),
-    h('p', {class:'small muted'}, 'Everyone starts at 1,000 (Silver). Online games with friends move your rating: beating higher-rated players earns more, losing to lower-rated players costs more. Solo practice gives XP but does not change your rating.'));
-  TIERS.forEach((t, i)=>g.append(h('div', {class:'row', style:'gap:10px'}, emblem(t.min + 1, 26), h('b', {style:'flex:1'}, t.n), h('span', {class:'small muted'}, i + 1 < TIERS.length ? `${t.min.toLocaleString('en')}–${(TIERS[i+1].min - 1).toLocaleString('en')}` : `${t.min.toLocaleString('en')}+`))));
+  const g = $('#tierGuide'), cur = myRk();
+  g.replaceChildren(h('h2', {style:'font-size:17px'}, 'Ranks and avatar frames'),
+    h('p', {class:'small muted'}, 'Your rank grows with your scores (XP) and how much you play (games). Reach both numbers to unlock the next rank and its frame around your avatar. Everyone sees your frame in games and on the leaderboard. Rating is separate: online wins against friends move it up or down.'));
+  RANKS.forEach((t, i)=>{
+    const got = i <= cur, nx = i === cur + 1;
+    const pct = Math.round(100*Math.min(1, t.xp ? P.xp/t.xp : 1)*.5 + 100*Math.min(1, t.g ? P.games/t.g : 1)*.5);
+    g.append(h('div', {class:'rkrow' + (i === cur ? ' cur' : '') + (got || nx ? '' : ' lock')}, emblem(i, 58),
+      h('span', {class:'col', style:'gap:1px;flex:1;min-width:0'},
+        h('b', {style:`color:${t.c}`}, t.n + (i === cur ? ' · you' : '')),
+        h('span', {class:'small muted'}, i === 0 ? 'Starting rank' : `${t.xp.toLocaleString('en')} XP · ${t.g} games`),
+        nx ? h('span', {class:'rkprog'}, h('i', {style:`width:${pct}%`})) : null),
+      got ? h('span', {style:'color:#3DD9A0;font-weight:700'}, '✓') : null));
+  });
 }
 document.querySelectorAll('#rankSeg button').forEach(b=>b.addEventListener('click', ()=>{ rankTab = b.dataset.t; renderRanks(); }));
 $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
