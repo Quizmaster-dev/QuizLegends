@@ -6,6 +6,7 @@
 <title>Midnight Marquee Trivia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Cinzel:wght@700&family=Creepster&family=Orbitron:wght@700&family=Pacifico&family=Permanent+Marker&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0E0B14;--card:#1A1524;--card2:#241D33;--line:#2A2338;--line2:#3A3150;--text:#EDE9F5;--mute:#A49DB5;--gold:#F5B841;--violet:#8B7CFF;--violet2:#B9AFFF;--coral:#FF8A5B;--mint:#3DD9A0;--red:#FF6B6B}
 *{box-sizing:border-box}
@@ -468,6 +469,17 @@ const PIC_BG = [
 ];
 for (const [k, n, price, dim] of PIC_BG) BGS['bg_' + k] = {n, $:price, pic:k, svg:(thumb)=>`<rect width="390" height="844" fill="#0E0B14"/><image href="assets/bg/${k}${thumb ? '-t' : ''}.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity="${dim}"/>`};
 const NC_LIST = ['nc_none', ...Object.keys(NCOL)];
+const NFONT = {
+  nf_comic:{n:'Comic',$:150,css:"font-family:'Bangers',cursive;font-weight:400;letter-spacing:.04em;font-size:1.12em"},
+  nf_marker:{n:'Marker',$:150,css:"font-family:'Permanent Marker',cursive;font-weight:400"},
+  nf_script:{n:'Script',$:200,css:"font-family:'Pacifico',cursive;font-weight:400"},
+  nf_block:{n:'Block',$:200,css:"font-family:'Bungee',sans-serif;font-weight:400;font-size:.92em"},
+  nf_scifi:{n:'Sci-Fi',$:250,css:"font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:.03em"},
+  nf_royal:{n:'Royal',$:300,css:"font-family:'Cinzel',serif;font-weight:700"},
+  nf_spooky:{n:'Spooky',$:300,css:"font-family:'Creepster',cursive;font-weight:400;letter-spacing:.05em;font-size:1.1em"},
+  nf_pixel:{n:'Pixel',$:400,css:"font-family:'Press Start 2P',monospace;font-weight:400;font-size:.66em;line-height:1.6"}
+};
+const NF_LIST = ['nf_none', ...Object.keys(NFONT)];
 const PETS = {
   pet_chick:{n:'Chick',$:150,s:'<path d="M24 58l-2 4M40 58l2 4" stroke="#FF8A00" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="38" r="20" fill="#FFD23F"/><ellipse cx="14" cy="40" rx="5" ry="8" fill="#FFC21A" transform="rotate(-20 14 40)"/><ellipse cx="50" cy="40" rx="5" ry="8" fill="#FFC21A" transform="rotate(20 50 40)"/><path d="M30 18c-2-6 4-8 4-3 2-4 7-1 3 3" fill="#FFC21A"/><circle cx="25" cy="34" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="32.9" r="1.1" fill="#fff"/><circle cx="39" cy="34" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="32.9" r="1.1" fill="#fff"/><path d="M28 40l4 5 4-5z" fill="#FF8A00"/><ellipse cx="21" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
   pet_kitten:{n:'Kitten',$:150,s:'<path d="M46 52c12-2 10-14 6-16" stroke="#FF9A3C" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="50" rx="15" ry="11" fill="#FF9A3C"/><path d="M15 26L17 9l12 9z" fill="#FF9A3C"/><path d="M49 26L47 9l-12 9z" fill="#FF9A3C"/><path d="M18 20l1-6 5 4z" fill="#FFC9A8"/><path d="M46 20l-1-6-5 4z" fill="#FFC9A8"/><circle cx="32" cy="31" r="17" fill="#FFAA4D"/><path d="M28 16l1 4M32 15v5M36 16l-1 4" stroke="#E07A1F" stroke-width="2" stroke-linecap="round"/><circle cx="25" cy="30" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="28.9" r="1.1" fill="#fff"/><circle cx="39" cy="30" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="28.9" r="1.1" fill="#fff"/><path d="M30.5 35h3l-1.5 2z" fill="#E0567A"/><path d="M32 37c-1 2-4 2-5 0M32 37c1 2 4 2 5 0" stroke="#7A3A12" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="21" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
@@ -491,7 +503,12 @@ const BAD_WORDS = ['fag','fags','cock','cocks','dick','dicks','kuk','hore','hore
 function filterKey(w){ return w.toLowerCase().replace(/[4@]/g,'a').replace(/3/g,'e').replace(/[1!|]/g,'i').replace(/0/g,'o').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/(.)\1{2,}/g,'$1$1'); }
 function isBad(w){ const k = filterKey(w), k1 = k.replace(/(.)\1+/g,'$1'); return BAD_WORDS.includes(k) || BAD_WORDS.includes(k1) || BAD_STEMS.some(s=>k.startsWith(s) || k1.startsWith(s)); }
 function filterText(s){ return s.replace(/[\p{L}\p{N}@$!|]+/gu, w => isBad(w) ? '*'.repeat(Math.min(w.length, 8)) : w); }
-function nameCss(av){ const c = av && typeof av === 'object' && typeof av.nc === 'string' && Object.prototype.hasOwnProperty.call(NCOL, av.nc) ? NCOL[av.nc] : null; return c ? c.css : ''; }
+function nameCss(av){
+  if (!av || typeof av !== 'object') return '';
+  const c = typeof av.nc === 'string' && Object.prototype.hasOwnProperty.call(NCOL, av.nc) ? NCOL[av.nc].css : '';
+  const f = typeof av.nf === 'string' && Object.prototype.hasOwnProperty.call(NFONT, av.nf) ? NFONT[av.nf].css : '';
+  return [c, f].filter(Boolean).join(';');
+}
 const BADGES = {
   perfect:{n:'Perfect round',d:'Every answer right in one game',c:'#3DD9A0',s:'<circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-7"/>'},
   champ:{n:'Champion',d:'Won a game against friends',c:'#F5B841',s:'<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'},
@@ -529,6 +546,7 @@ function cleanAv(av){
   else if (typeof av.p === 'string' && Object.prototype.hasOwnProperty.call(AV, av.p)) o = {p:av.p};
   if (typeof av.pet === 'string' && Object.prototype.hasOwnProperty.call(PETS, av.pet)) o.pet = av.pet;
   if (typeof av.nc === 'string' && Object.prototype.hasOwnProperty.call(NCOL, av.nc)) o.nc = av.nc;
+  if (typeof av.nf === 'string' && Object.prototype.hasOwnProperty.call(NFONT, av.nf)) o.nf = av.nf;
   return o;
 }
 function avatar(av, size){
@@ -609,7 +627,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 // profile screen
 let draftAv = P.av;
 function profileAvIds(){ return FREE_AV.concat(PIC_AV.map(a=>a[0]).filter(id=>P.owned.includes(id))); }
-function keepLook(base){ const o = Object.assign({}, base); if (P.av.pet) o.pet = P.av.pet; if (P.av.nc) o.nc = P.av.nc; return o; }
+function keepLook(base){ const o = Object.assign({}, base); if (P.av.pet) o.pet = P.av.pet; if (P.av.nc) o.nc = P.av.nc; if (P.av.nf) o.nf = P.av.nf; return o; }
 function renderProfile(){
   $('#playerId').textContent = UID ? `Player ID: ${UID}` : '';
   $('#nameInput').value = P.name;
@@ -662,7 +680,7 @@ function renderHome(){
   renderSoundBtn();
   renderRankCard();
   $('#homeAv').replaceChildren(withPet(P.av, 48, 28));
-  $('#homeName').textContent = P.name; $('#homeName').style.cssText = 'font-size:22px;font-weight:700;' + nameCss(P.av);
+  $('#homeName').replaceChildren(h('span', {style:nameCss(P.av)}, P.name)); $('#homeName').style.cssText = 'font-size:22px;font-weight:700';
   $('#homeStreak').textContent = P.dstreak; $('#homeCoins').textContent = P.coins.toLocaleString('en');
   const li = levelInfo(P.xp);
   $('#homeLevel').textContent = `Level ${li.L} · ${li.title}`;
@@ -1162,7 +1180,7 @@ $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
       if (num(d.xp,0,1e9,0) > P.xp){
         P.xp = num(d.xp,0,1e9,0); P.coins = num(d.coins,0,1e9,0); P.wins = Math.max(P.wins, num(d.wins,0,1e6,0));
         P.games = Math.max(P.games, num(d.games,0,1e6,0)); P.rt = Math.round(num(d.rt,0,4000,1000)); P.best = Math.max(P.best||0, num(d.best,0,1e6,0));
-        if (Array.isArray(d.owned)) for (const o of d.owned) if (typeof o === 'string' && (AV[o] || PETS[o] || NCOL[o] || BGS[o]) && !P.owned.includes(o)) P.owned.push(o);
+        if (Array.isArray(d.owned)) for (const o of d.owned) if (typeof o === 'string' && (AV[o] || PETS[o] || NCOL[o] || NFONT[o] || BGS[o]) && !P.owned.includes(o)) P.owned.push(o);
         if (Array.isArray(d.badges)) for (const b of d.badges) if (BADGES[b] && !P.badges.includes(b)) P.badges.push(b);
         if (typeof d.wk === 'string' && d.wk.length < 12){ P.wk = d.wk; P.wkPts = num(d.wkPts,0,1e9,0); }
       }
@@ -1198,24 +1216,27 @@ function applyBg(){ const id = bgFor(P.bg, screen); if (id === bgShown) return; 
 function itemInfo(kind, id){
   if (kind === 'avatars') return {n:AV[id].n || id, price:AV[id].$ || 0};
   if (kind === 'pets') return id === 'pet_none' ? {n:'No pet', price:0} : {n:PETS[id].n, price:PETS[id].$};
-  if (kind === 'names') return id === 'nc_none' ? {n:'Default', price:0} : {n:NCOL[id].n, price:NCOL[id].$};
+  if (kind === 'names') return id === 'nc_none' ? {n:'White', price:0} : id === 'nf_none' ? {n:'Standard', price:0} : NFONT[id] ? {n:NFONT[id].n, price:NFONT[id].$} : {n:NCOL[id].n, price:NCOL[id].$};
   return {n:BGS[id].n, price:BGS[id].$};
 }
 function isOn(kind, id){
   if (kind === 'avatars') return !P.av.img && P.av.p === id;
   if (kind === 'pets') return (P.av.pet || 'pet_none') === id;
-  if (kind === 'names') return (P.av.nc || 'nc_none') === id;
+  if (kind === 'names') return id.startsWith('nf_') ? (P.av.nf || 'nf_none') === id : (P.av.nc || 'nc_none') === id;
   return P.bg === id;
 }
 function owns(kind, id){ return itemInfo(kind, id).price === 0 || P.owned.includes(id); }
 function shopIds(kind){
   if (kind === 'avatars') return PIC_AV.map(a=>a[0]);
-  if (kind === 'pets') return PET_LIST; if (kind === 'names') return NC_LIST; return Object.keys(BGS).filter(k=>!BGS[k].hidden);
+  if (kind === 'pets') return PET_LIST; if (kind === 'names') return NC_LIST.concat(NF_LIST); return Object.keys(BGS).filter(k=>!BGS[k].hidden);
 }
 function preview(kind, id){
   if (kind === 'avatars') return avatar(Object.assign({}, P.av, {img:null, p:id}), 60);
   if (kind === 'pets') return id === 'pet_none' ? h('span', {class:'small muted', style:'height:60px;display:flex;align-items:center'}, 'Just you') : petEl(id, 60);
-  if (kind === 'names') return h('span', {class:'disp', style:`font-size:18px;font-weight:800;min-height:60px;display:flex;align-items:center;max-width:100%;overflow:hidden;${id === 'nc_none' ? '' : NCOL[id].css}`}, P.name || 'Player');
+  if (kind === 'names'){
+    const look = Object.assign({}, P.av, id.startsWith('nf_') ? {nf:id === 'nf_none' ? null : id} : {nc:id === 'nc_none' ? null : id});
+    return h('span', {class:'disp', style:'font-size:18px;font-weight:800;min-height:60px;display:flex;align-items:center;justify-content:center;max-width:100%;overflow:hidden;white-space:nowrap'}, h('span', {style:nameCss(look)}, P.name || 'Player'));
+  }
   const box = h('span', {style:'width:100%;height:150px;border-radius:12px;overflow:hidden;display:flex;background:#0E0B14'});
   const pic = k => `<svg width="100%" height="150" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="flex:1;min-width:0">${bgSvg(k, true)}</svg>`;
   box.innerHTML = id === 'bg_default' ? pic('bg_teal') + pic('bg_velvet') : pic(id);
@@ -1225,10 +1246,11 @@ function openShop(tab, from){ shopTab = tab || shopTab; shopFrom = from || scree
 function renderShop(){
   $('#shopCoins').textContent = P.coins.toLocaleString('en');
   document.querySelectorAll('#shopSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.k === shopTab)));
-  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', pets:'A little companion that sits next to your character on your profile, home screen and lobby seat.',  backgrounds:'Backgrounds change the look of your own screen. The free standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
+  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', pets:'A little companion that sits next to your character on your profile, home screen and lobby seat.',  backgrounds:'Backgrounds change the look of your own screen. The free standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Pick a color and a font for your name. Mix any color with any font: other players see it in the lobby, chat and leaderboard.'}[shopTab];
   const grid = $('#shopGrid'); grid.style.gridTemplateColumns = shopTab === 'backgrounds' ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))'; grid.replaceChildren();
   if (confirmId && Date.now() - confirmT > 4000) confirmId = null;
   for (const id of shopIds(shopTab)){
+    if (shopTab === 'names' && (id === 'nc_none' || id === 'nf_none')) grid.append(h('h2', {style:'grid-column:1/-1;font-size:17px;margin-top:4px'}, id === 'nc_none' ? 'Colors' : 'Fonts'));
     const info = itemInfo(shopTab, id), own = owns(shopTab, id), on = isOn(shopTab, id), afford = P.coins >= info.price;
     let tag, cls;
     if (on){ tag = 'Using'; cls = 'price on'; }
@@ -1251,7 +1273,7 @@ function shopTap(kind, id){
   }
   if (kind === 'avatars') P.av = cleanAv(Object.assign({}, P.av, {img:null, p:id}));
   else if (kind === 'pets') P.av = cleanAv(Object.assign({}, P.av, {pet:id === 'pet_none' ? null : id}));
-  else if (kind === 'names') P.av = cleanAv(Object.assign({}, P.av, {nc:id === 'nc_none' ? null : id}));
+  else if (kind === 'names') P.av = cleanAv(Object.assign({}, P.av, id.startsWith('nf_') ? {nf:id === 'nf_none' ? null : id} : {nc:id === 'nc_none' ? null : id}));
   else { P.bg = id; applyBg(); }
   saveP(); if (R) pres({av:P.av}); if (CR) chatPres(); if (P.games > 0 || P.owned.length) writeRank();
   renderShop();
