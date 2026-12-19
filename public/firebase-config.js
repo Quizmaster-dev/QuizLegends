@@ -1,12 +1,12 @@
-// Paste the firebaseConfig from Firebase console › Project settings › Your apps › Web app.
+// Firebase web config for the QuizLegends project.
 // These values are not secret: they identify your project to the browser.
 // Access is protected by database.rules.json.
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://PASTE_PROJECT_ID-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE",
-  appId: "PASTE"
+  apiKey: "AIzaSyB_1rZ520hSvs7fDCxy0SEN5B_Fq9CSk-4",
+  authDomain: "quizlegends-973d7.firebaseapp.com",
+  databaseURL: "https://quizlegends-973d7-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "quizlegends-973d7",
+  storageBucket: "quizlegends-973d7.firebasestorage.app",
+  messagingSenderId: "1077730513198",
+  appId: "1:1077730513198:web:e2b885bad1ad5f2f79aabf"
 };
