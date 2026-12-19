@@ -929,7 +929,9 @@ function hostTick(){
   if (G.ph === 'q'){
     const present = new Set(peersList().map(p=>p.peer));
     const active = G.pl.filter(p=>present.has(p));
-    if ((active.length && active.every(p=>ansOf(p))) || now > qStart + QTIME + 600) scoreRound();
+    // Players see the question a little after the host, so give their answers time to arrive.
+    const grace = active.some(p=>p !== myPeer) ? 2200 : 600;
+    if ((active.length && active.every(p=>ansOf(p))) || now > qStart + QTIME + grace) scoreRound();
   } else if (G.ph === 'rev' && now > revStart + REVTIME){
     if (G.mode === 'tr' && (G.qi + 1) % G.n === 0 && G.qi + 1 < G.ids.length){ G.ph = 'rs'; rsStart = now; }
     else if (G.qi + 1 < G.ids.length){ G.qi++; G.ph = 'q'; G.rc = {}; qStart = now; } else G.ph = 'end';
@@ -1173,6 +1175,7 @@ function renderStats(){
 }
 function answer(oi){
   if (!G || G.ph !== 'q' || !G.pl.includes(myPeer) || myAns) return;
+  if (Date.now() - qSeenAt > QTIME + 250){ toast('Time is up for this question'); return; }
   sfx('pick');
   myAns = {e:G.e, qi:G.qi, c:oi, ms:Math.max(0, Date.now() - qSeenAt)};
   if (mode === 'room') pres({a:myAns});

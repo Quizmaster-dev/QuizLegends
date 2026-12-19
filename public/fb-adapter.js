@@ -20,7 +20,6 @@ function makeRoom(db, uid, tab){
     if (rooms.has(name)) return rooms.get(name);
     const base = ref(db, 'rooms/' + name + '/peers');
     const mine = ref(db, 'rooms/' + name + '/peers/' + tab);
-    const mineP = ref(db, 'rooms/' + name + '/peers/' + tab + '/p');
     let me = {}, last = {}, list = Object.freeze([]), left = false, timer = null;
     const handlers = new Set(), errHandlers = new Set();
     const build = () => {
@@ -37,6 +36,16 @@ function makeRoom(db, uid, tab){
       await set(mine, {uid, at: serverTimestamp(), p: {}});
       await onDisconnect(mine).remove();
     } catch (e) { throw err('upstream_error', String(e && e.message)); }
+    // Always write the whole entry (uid + presence), so it is recreated if a connection drop removed it.
+    const writeMine = () => set(mine, {uid, at: serverTimestamp(), p: plain(me)});
+    let wasDown = false;
+    const unConn = onValue(ref(db, '.info/connected'), snap => {
+      if (left) return;
+      if (snap.val() === true){
+        if (wasDown){ writeMine().then(() => onDisconnect(mine).remove()).catch(e => console.warn('rejoin failed', e)); }
+        wasDown = false;
+      } else wasDown = true;
+    }, () => {});
     const unsub = onValue(base, snap => { last = snap.val() || {}; build(); },
       e => { for (const h of errHandlers) try { h({code:'upstream_error', message:String(e && e.message)}); } catch (x) {} });
     const room = {
@@ -47,14 +56,14 @@ function makeRoom(db, uid, tab){
         if (JSON.stringify(me).length > 6000) throw err('invalid_argument', 'presence too large');
         build();
         clearTimeout(timer);
-        timer = setTimeout(() => { if (!left) set(mineP, plain(me)).catch(e => console.warn('presence write failed', e)); }, 30);
+        timer = setTimeout(() => { if (!left) writeMine().catch(e => console.warn('presence write failed', e)); }, 30);
       },
       peers: () => list,
       onPeers(fn, onErr){ handlers.add(fn); if (onErr) errHandlers.add(onErr); setTimeout(() => fn({peers:list, joined:list, left:[], updated:[]}), 0); return () => { handlers.delete(fn); if (onErr) errHandlers.delete(onErr); }; },
       emit: async () => {}, on: () => () => {},
       connected: () => true, onConnection: fn => { setTimeout(() => fn(true), 0); return () => {}; },
       async leave(){
-        if (left) return; left = true; clearTimeout(timer); unsub(); handlers.clear(); rooms.delete(name);
+        if (left) return; left = true; clearTimeout(timer); unsub(); try { unConn(); } catch (e) {} handlers.clear(); rooms.delete(name);
         try { await onDisconnect(mine).cancel(); } catch (e) {}
         try { await remove(mine); } catch (e) {}
       }
