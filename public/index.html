@@ -598,7 +598,12 @@ function addFx(el, av, size){
   return host;
 }
 function petEl(id, size){ const p = PETS[id]; if (!p) return null; const e = h('span', {class:'pet', 'aria-hidden':'true', style:`width:${size}px;height:${size}px`}); e.append(h('img', {src:p.pic, alt:'', width:size, height:size, loading:'lazy', decoding:'async', style:'width:100%;height:100%;object-fit:contain;display:block'})); return e; }
-function withPet(av, size, petSize, r){ const a = addFx(r == null ? avatar(av, size) : framed(avatar(av, size), r, size), av, size), pet = av && typeof av === 'object' ? petEl(av.pet, petSize) : null; if (!pet) return a; const w = h('span', {class:'withpet', style:`width:${size + Math.round(petSize*.55)}px;height:${size}px`}); pet.style.left = (size - Math.round(petSize*.45)) + 'px'; pet.style.top = (size - petSize + 2) + 'px'; w.append(a, pet); return w; }
+function withPet(av, size, petSize, r){ const a = addFx(r == null ? avatar(av, size) : framed(avatar(av, size), r, size), av, size), pet = av && typeof av === 'object' ? petEl(av.pet, petSize) : null; if (!pet) return a; const ox = r == null ? 0 : Math.round(size*.2), oy = r == null ? 0 : Math.round(ox*.8), gap = r == null ? -Math.round(petSize*.35) : Math.round(size*.06);
+  // Sit the pet beside the avatar (outside the rank frame when there is one), level with its bottom.
+  let left = ox + size + gap;
+  if (r != null){ const f = FRG[RANKS[rkIdx(r)].id], W = size*1.06/f.d; left = Math.round(ox + size/2 + W*(1 - f.cx) - petSize*.3); }
+  const w = h('span', {class:'withpet', style:`width:${left + petSize}px;height:${size + oy*2}px`});
+  pet.style.left = left + 'px'; pet.style.top = (oy + size - petSize + 2) + 'px'; w.append(a, pet); return w; }
 
 // ---------- word filter: English and Norwegian swear words and slurs ----------
 // Stems match the start of a word; exact words must match the whole word.
@@ -729,7 +734,7 @@ if (!P.avv){ // v2: picture avatars replaced the old icon avatars in the shop; r
 } if (!Array.isArray(P.badges)) P.badges=[]; if (!Array.isArray(P.seen)) P.seen=[];
 function saveP(){ store.set('mmt-profile', P); }
 function levelInfo(xp){ let L=1, need=200, acc=0; while (xp >= acc+need){ acc+=need; L++; need=200+100*(L-1); } return {L, into:xp-acc, need, title:TITLES[topTitle(L)].n}; }
-function nextTitle(L){ const i = topTitle(L); return i+1 < TITLES.length ? {t:TITLES[i+1].n, at:TITLES[i+1].L} : null; }
+function nextTitle(L){ const i = topTitle(L), nx = TITLES[i+1]; return nx && !nx.trophy ? {t:nx.n, at:nx.L} : null; }
 
 // ---------- screens ----------
 let screen = '';
