@@ -85,6 +85,9 @@ input.code{font:800 30px 'Bricolage Grotesque',sans-serif;letter-spacing:.3em;te
 #shopGrid .item{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text);font:inherit;cursor:pointer;min-height:44px;text-align:center}
 #shopGrid .item[aria-pressed=true]{border:2px solid var(--gold)}
 #shopGrid .item .nm{font-size:13px;font-weight:600}
+#shopSeg button{font-size:13px;padding:0 2px}
+.screen h1,.screen > p,.screen label,.screen > .between .small,.screen > .row .small,#homeName,.codebox,.screen > span.small{text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.35)}
+#s-home > .between .small.muted{color:#fff!important;opacity:.85}
 #shopGrid .price{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:#2A2012;color:var(--gold);display:inline-flex;gap:4px;align-items:center}
 #shopGrid .price.own{background:var(--card2);color:var(--violet2)}
 #shopGrid .price.on{background:var(--gold);color:#1A1206}
@@ -278,8 +281,8 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
 <section class="screen" id="s-shop">
   <div class="between"><div class="row"><button class="iconbtn" id="shopBack" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Shop</h1></div>
     <span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B841" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"/></svg><span id="shopCoins">0</span><span class="sr">coins</span></span></div>
-  <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Shop section" id="shopSeg">
-    <button data-k="avatars">Avatars</button><button data-k="pets">Pets</button><button data-k="backgrounds">Scenes</button><button data-k="names">Names</button>
+  <div class="seg" style="grid-template-columns:1fr .75fr 1.45fr .95fr" role="group" aria-label="Shop section" id="shopSeg">
+    <button data-k="avatars">Avatars</button><button data-k="pets">Pets</button><button data-k="backgrounds">Backgrounds</button><button data-k="names">Names</button>
   </div>
   <p class="small muted" id="shopHint"></p>
   <div id="shopGrid" style="display:grid;gap:10px"></div>
@@ -454,15 +457,16 @@ function crowd(){ const r = mulberry(7); let s = ''; for (let x = -10; x < 400; 
 function scatter(icons, n, seed, color){ const r = mulberry(seed); let s = ''; for (let i = 0; i < n; i++){ const ic = AV[icons[i % icons.length]].s; s += `<g transform="translate(${(r()*360).toFixed(0)} ${(r()*800).toFixed(0)}) rotate(${(r()*60-30).toFixed(0)}) scale(${(1.6+r()*1.6).toFixed(2)})" fill="none" stroke="${color}" stroke-opacity="${(0.12+r()*0.12).toFixed(2)}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ic}</g>`; } return s; }
 const BGS = {
   bg_default:{n:'Teal & Velvet',$:0},
-  bg_marquee:{n:'Midnight Marquee',$:0},
   bg_teal:{hidden:true,n:'Teal Glow',$:0,svg:()=>`<rect width="390" height="844" fill="#04101E"/><image href="assets/bg-teal.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".3"/>`},
   bg_velvet:{hidden:true,n:'Royal Velvet',$:0,svg:()=>`<rect width="390" height="844" fill="#1E0B3A"/><image href="assets/bg-velvet.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity=".35"/>`},
-  bg_stars:{n:'Cinema Stars',$:300,svg:()=>`<rect width="390" height="844" fill="#0B0912"/>${starsSvg(160,11,'#EDE9F5',1.6)}<g opacity=".5" fill="none" stroke="#3A3150"><circle cx="320" cy="690" r="120"/><circle cx="320" cy="690" r="44"/><circle cx="320" cy="610" r="22"/><circle cx="320" cy="770" r="22"/><circle cx="240" cy="690" r="22"/><circle cx="400" cy="690" r="22"/></g>`},
-  bg_kitchen:{n:'Night Kitchen',$:400,svg:()=>`<defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22140E"/><stop offset="1" stop-color="#0E0B14"/></linearGradient></defs><rect width="390" height="844" fill="url(#kg)"/>${scatter(['pizza','chef','donut','cupcake','popcorn'],26,5,'#F5B841')}`},
-  bg_neon:{n:'Neon Arcade',$:500,svg:()=>`<defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12051F"/><stop offset="1" stop-color="#0E0B14"/></linearGradient><linearGradient id="nsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5B841"/><stop offset="1" stop-color="#FF4FD8"/></linearGradient></defs><rect width="390" height="844" fill="url(#ns)"/>${starsSvg(60,3,'#B9AFFF',1.2)}<circle cx="195" cy="520" r="120" fill="url(#nsun)" opacity=".55"/><g fill="#12051F"><rect x="60" y="540" width="270" height="6"/><rect x="60" y="562" width="270" height="9"/><rect x="60" y="586" width="270" height="12"/></g><rect x="0" y="600" width="390" height="244" fill="#0E0B14"/>${neonGrid()}`},
-  bg_aurora:{n:'Northern Lights',$:600,svg:()=>`<defs><linearGradient id="au0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05121A"/><stop offset="1" stop-color="#0E0B14"/></linearGradient><linearGradient id="au1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3DD9A0" stop-opacity="0"/><stop offset=".5" stop-color="#3DD9A0" stop-opacity=".55"/><stop offset="1" stop-color="#3DD9A0" stop-opacity="0"/></linearGradient><linearGradient id="au2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B7CFF" stop-opacity="0"/><stop offset=".6" stop-color="#8B7CFF" stop-opacity=".45"/><stop offset="1" stop-color="#8B7CFF" stop-opacity="0"/></linearGradient></defs><rect width="390" height="844" fill="url(#au0)"/>${starsSvg(90,21,'#EDE9F5',1.3)}<path d="M-30 300C70 170 170 360 420 190L420 330C250 450 110 290 -30 420Z" fill="url(#au1)"/><path d="M-30 200C90 120 230 260 420 110L420 220C260 330 120 220 -30 320Z" fill="url(#au2)"/><path d="M0 700L70 610 130 660 200 560 280 650 330 600 390 660V844H0Z" fill="#090710"/><path d="M0 760L90 690 160 740 250 680 390 750V844H0Z" fill="#06050A"/>`},
-  bg_stage:{n:'Concert Stage',$:700,svg:()=>`<rect width="390" height="844" fill="#0B0912"/><g opacity=".22"><polygon points="40,-10 -60,700 110,700" fill="#8B7CFF"/><polygon points="150,-10 60,700 230,700" fill="#FF8A5B"/><polygon points="240,-10 160,700 330,700" fill="#3DD9A0"/><polygon points="350,-10 280,700 450,700" fill="#F5B841"/></g>${starsSvg(40,9,'#F5B841',1.8)}${crowd()}`}
 };
+// picture backgrounds bought in the shop: [id, name, price, darkening so text stays readable]
+const PIC_BG = [
+  ['aurora','Aurora Lake',300,.25],['sakura','Cherry Blossom',300,.55],['reef','Jellyfish Reef',350,.35],['planet','Ringed Planet',400,.2],
+  ['neoncity','Neon City',400,.25],['desert','Desert Sunset',450,.45],['forest','Enchanted Forest',450,.3],['crystal','Crystal Cave',500,.3],
+  ['beach','Moonlit Beach',500,.25],['volcano','Volcano',600,.3],['castle','Sky Castle',700,.45]
+];
+for (const [k, n, price, dim] of PIC_BG) BGS['bg_' + k] = {n, $:price, pic:k, svg:(thumb)=>`<rect width="390" height="844" fill="#0E0B14"/><image href="assets/bg/${k}${thumb ? '-t' : ''}.jpg" x="0" y="0" width="390" height="844" preserveAspectRatio="xMidYMid slice"/><rect width="390" height="844" fill="#0E0B14" opacity="${dim}"/>`};
 const NC_LIST = ['nc_none', ...Object.keys(NCOL)];
 const PETS = {
   pet_chick:{n:'Chick',$:150,s:'<path d="M24 58l-2 4M40 58l2 4" stroke="#FF8A00" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="38" r="20" fill="#FFD23F"/><ellipse cx="14" cy="40" rx="5" ry="8" fill="#FFC21A" transform="rotate(-20 14 40)"/><ellipse cx="50" cy="40" rx="5" ry="8" fill="#FFC21A" transform="rotate(20 50 40)"/><path d="M30 18c-2-6 4-8 4-3 2-4 7-1 3 3" fill="#FFC21A"/><circle cx="25" cy="34" r="3.4" fill="#1A1206"/><circle cx="26.1" cy="32.9" r="1.1" fill="#fff"/><circle cx="39" cy="34" r="3.4" fill="#1A1206"/><circle cx="40.1" cy="32.9" r="1.1" fill="#fff"/><path d="M28 40l4 5 4-5z" fill="#FF8A00"/><ellipse cx="21" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/><ellipse cx="43" cy="37" rx="3.5" ry="2" fill="#FF7AA8" opacity=".55"/>'},
@@ -578,6 +582,12 @@ if (!P.bgv){ // v2: Teal Glow + Royal Velvet became the free default; refund any
   P.bgv = 2;
 }
 if (!BGS[P.bg] || BGS[P.bg].hidden) P.bg = 'bg_default';
+if (!P.bgv4){ // v4: picture backgrounds replaced the drawn scenes; refund them
+  const oldScenes = {bg_stars:300, bg_kitchen:400, bg_neon:500, bg_aurora:600, bg_stage:700};
+  for (const k of Object.keys(oldScenes)) if (P.owned.includes(k)){ P.coins = (P.coins||0) + oldScenes[k]; P.owned = P.owned.filter(x=>x !== k); }
+  if (oldScenes[P.bg] || P.bg === 'bg_marquee') P.bg = 'bg_default';
+  P.bgv4 = true;
+}
 if (!P.frv){ // v3: frames were replaced by pets; refund any frames bought
   for (const k of Object.keys(FRAMES)) if (P.owned.includes(k)){ P.coins = (P.coins||0) + FRAMES[k].$; P.owned = P.owned.filter(x=>x !== k); }
   P.frv = 3;
@@ -1183,7 +1193,7 @@ const DEF_BG = document.getElementById('bg').innerHTML;
 const GAME_SCREENS = ['lobby','game','final'];
 let bgShown = '';
 function bgFor(id, scr){ return id === 'bg_default' ? (GAME_SCREENS.includes(scr) ? 'bg_velvet' : 'bg_teal') : id; }
-function bgSvg(id){ const b = BGS[id]; return b && b.svg ? b.svg() : DEF_BG; }
+function bgSvg(id, thumb){ const b = BGS[id]; return b && b.svg ? b.svg(thumb) : DEF_BG; }
 function applyBg(){ const id = bgFor(P.bg, screen); if (id === bgShown) return; bgShown = id; document.getElementById('bg').innerHTML = bgSvg(id); }
 function itemInfo(kind, id){
   if (kind === 'avatars') return {n:AV[id].n || id, price:AV[id].$ || 0};
@@ -1207,7 +1217,7 @@ function preview(kind, id){
   if (kind === 'pets') return id === 'pet_none' ? h('span', {class:'small muted', style:'height:60px;display:flex;align-items:center'}, 'Just you') : petEl(id, 60);
   if (kind === 'names') return h('span', {class:'disp', style:`font-size:18px;font-weight:800;min-height:60px;display:flex;align-items:center;max-width:100%;overflow:hidden;${id === 'nc_none' ? '' : NCOL[id].css}`}, P.name || 'Player');
   const box = h('span', {style:'width:100%;height:150px;border-radius:12px;overflow:hidden;display:flex;background:#0E0B14'});
-  const pic = k => `<svg width="100%" height="150" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="flex:1;min-width:0">${bgSvg(k)}</svg>`;
+  const pic = k => `<svg width="100%" height="150" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="flex:1;min-width:0">${bgSvg(k, true)}</svg>`;
   box.innerHTML = id === 'bg_default' ? pic('bg_teal') + pic('bg_velvet') : pic(id);
   return box;
 }
@@ -1215,7 +1225,7 @@ function openShop(tab, from){ shopTab = tab || shopTab; shopFrom = from || scree
 function renderShop(){
   $('#shopCoins').textContent = P.coins.toLocaleString('en');
   document.querySelectorAll('#shopSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.k === shopTab)));
-  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', pets:'A little companion that sits next to your character on your profile, home screen and lobby seat.',  backgrounds:'Scenes change the background on your own screen. The standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
+  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', pets:'A little companion that sits next to your character on your profile, home screen and lobby seat.',  backgrounds:'Backgrounds change the look of your own screen. The free standard look uses Teal Glow for menus and Royal Velvet during games.', names:'Your name color in the lobby, chat and leaderboard.'}[shopTab];
   const grid = $('#shopGrid'); grid.style.gridTemplateColumns = shopTab === 'backgrounds' ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))'; grid.replaceChildren();
   if (confirmId && Date.now() - confirmT > 4000) confirmId = null;
   for (const id of shopIds(shopTab)){
