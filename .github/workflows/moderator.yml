@@ -1,0 +1,44 @@
+name: Add or remove a moderator
+
+on:
+  workflow_dispatch:
+    inputs:
+      player_id:
+        description: "Player ID (from the game's profile page)"
+        required: true
+      action:
+        description: "add or remove"
+        required: true
+        default: add
+        type: choice
+        options: [add, remove]
+
+jobs:
+  moderator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Update the admins list
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          UID_IN: ${{ inputs.player_id }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          if ! printf '%s' "$UID_IN" | grep -Eq '^[A-Za-z0-9]{10,64}$'; then
+            echo "::error::That does not look like a Player ID."; exit 1
+          fi
+          printf '%s' "$SA" | tr -d '\r' | jq -s '.[0]' > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          PROJECT=$(jq -r .project_id "$RUNNER_TEMP/sa.json" | head -n1)
+          if [ "$ACTION" = "remove" ]; then
+            npx --yes firebase-tools@13 database:remove "/admins/$UID_IN" --project "$PROJECT" --non-interactive --force
+          else
+            npx --yes firebase-tools@13 database:set "/admins/$UID_IN" --data true --project "$PROJECT" --non-interactive --force
+          fi
+          rm -f "$RUNNER_TEMP/sa.json"
+          echo "Done: $ACTION $UID_IN"
