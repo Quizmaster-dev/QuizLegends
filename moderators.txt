@@ -1,0 +1,3 @@
+# QuizLegends moderators: one Player ID per line (from the profile page).
+# Lines starting with # are ignored.
+ynTOOfadpXX366MwZtV872GJgg52  # Thomas

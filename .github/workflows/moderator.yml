@@ -1,20 +1,15 @@
-name: Add or remove a moderator
+name: Update moderators
 
+# moderators.txt is the moderator list: one Player ID per line.
+# Pushing a change to it replaces the admins list in Firebase.
 on:
+  push:
+    branches: [main]
+    paths: [moderators.txt]
   workflow_dispatch:
-    inputs:
-      player_id:
-        description: "Player ID (from the game's profile page)"
-        required: true
-      action:
-        description: "add or remove"
-        required: true
-        default: add
-        type: choice
-        options: [add, remove]
 
 jobs:
-  moderator:
+  moderators:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,22 +18,14 @@ jobs:
         with:
           node-version: 20
 
-      - name: Update the admins list
+      - name: Write the admins list
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          UID_IN: ${{ inputs.player_id }}
-          ACTION: ${{ inputs.action }}
         run: |
-          if ! printf '%s' "$UID_IN" | grep -Eq '^[A-Za-z0-9]{10,64}$'; then
-            echo "::error::That does not look like a Player ID."; exit 1
-          fi
+          grep -Eo '^[A-Za-z0-9]{10,64}' moderators.txt | jq -R . | jq -s 'map({(.): true}) | add // {}' > "$RUNNER_TEMP/admins.json"
+          echo "Moderators: $(jq -c 'keys' "$RUNNER_TEMP/admins.json")"
           printf '%s' "$SA" | tr -d '\r' | jq -s '.[0]' > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           PROJECT=$(jq -r .project_id "$RUNNER_TEMP/sa.json" | head -n1)
-          if [ "$ACTION" = "remove" ]; then
-            npx --yes firebase-tools@13 database:remove "/admins/$UID_IN" --project "$PROJECT" --non-interactive --force
-          else
-            npx --yes firebase-tools@13 database:set "/admins/$UID_IN" --data true --project "$PROJECT" --non-interactive --force
-          fi
+          npx --yes firebase-tools@13 database:set /admins "$RUNNER_TEMP/admins.json" --project "$PROJECT" --non-interactive --force
           rm -f "$RUNNER_TEMP/sa.json"
-          echo "Done: $ACTION $UID_IN"
