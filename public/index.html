@@ -136,6 +136,9 @@ body.hasfab main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .framed>.av{position:relative;z-index:0}
 .fxwrap{position:relative;display:inline-block;flex-shrink:0;vertical-align:middle}
 .fximg{position:absolute;z-index:2;pointer-events:none;max-width:none}
+.ttl{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(20,14,36,.72);color:var(--text);font:600 15px Inter,sans-serif;cursor:pointer}
+.ttl.on{border-color:#FFD23F;background:rgba(255,210,63,.16)}
+.ttl:disabled{opacity:.5;cursor:default}
 .fxprev{position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center}
 .fxprev>img{position:absolute;inset:0;width:100%;height:100%}
 .frimg{position:absolute;z-index:1;pointer-events:none;max-width:none;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
@@ -231,6 +234,7 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
   <div class="col"><label for="nameInput">In-game name</label><input type="text" id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. PopcornQueen"></div>
   <p class="small muted" id="playerId" style="text-align:center"></p>
   <div class="col"><label>Avatar</label><div class="avgrid" id="avGrid"></div></div>
+  <div class="col" style="gap:8px"><label>Title</label><div class="col" style="gap:6px" id="titleList"></div></div>
   <div class="row">
     <label class="btn ghost" style="flex:1;color:var(--text);font-size:15px" for="photoInput"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Use my own photo</label>
     <input type="file" id="photoInput" accept="image/*" class="sr">
@@ -252,6 +256,7 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
   </div>
   <div class="card col" style="gap:10px">
     <div class="between"><span class="disp" style="font-weight:700;font-size:17px" id="homeLevel"></span><span class="small muted" id="homeXp"></span></div>
+    <span style="color:#FFD23F;font-weight:700;font-size:15px;margin-top:-4px" id="homeTitle"></span>
     <div class="bar"><div id="homeBar" style="width:0"></div></div>
     <span class="small muted" id="homeNext"></span>
   </div>
@@ -421,7 +426,15 @@ const AV = {
   guitar:{c:'#C9D1E0',s:'<circle cx="9" cy="15" r="5"/><circle cx="9" cy="15" r="1.3"/><path d="M12.6 11.4L19 5M17.5 3.5l3 3"/>'},
   star:{c:'#E0A27A',s:'<path d="M12 3l2.6 6 6.4.5-4.9 4.3 1.5 6.2L12 16.6 6.4 20l1.5-6.2L3 9.5 9.4 9z"/>'}
 };
-const TITLES = ['Rookie','Fan','Buff','Critic','Scholar','Mastermind','Legend'];
+const TITLES = [
+  {e:'🧠', n:'Brain Cell Collector', L:1}, {e:'🍀', n:'Professional Guesser', L:3}, {e:'🥔', n:'Certified Quiz Potato', L:6},
+  {e:'🤓', n:'Lord of the Nerds', L:9}, {e:'⚡', n:'Faster Than Google', L:12}, {e:'👑', n:'Professor Know-It-All', L:16},
+  {e:'🐌', n:'Eventually Correct', L:20}, {e:'💀', n:'Wrong Answer Enthusiast', L:25}, {e:'🧞', n:'The Quiz Whisperer', L:30},
+  {e:'🐐', n:'The Unquestionable GOAT', L:36}];
+function topTitle(L){ let i = 0; TITLES.forEach((t, j)=>{ if (L >= t.L) i = j; }); return i; }
+function titleText(i){ const t = TITLES[i]; return t ? `${t.e} ${t.n}` : ''; }
+function avTitle(av){ return av && typeof av === 'object' && Number.isInteger(av.ti) && av.ti >= 0 && av.ti < TITLES.length ? titleText(av.ti) : ''; }
+function syncTitle(){ const top = topTitle(levelInfo(P.xp).L); if (!P.tiPick || !Number.isInteger(P.av.ti) || P.av.ti > top){ P.av = Object.assign({}, P.av, {ti:top}); if (P.av.ti !== top) P.tiPick = false; } }
 const ICON_AV = Object.keys(AV); // the original free icon avatars (kept so older profiles still render)
 // premium avatars (bought in the shop)
 Object.assign(AV, {
@@ -578,6 +591,7 @@ function cleanAv(av){
   if (typeof av.nc === 'string' && Object.prototype.hasOwnProperty.call(NCOL, av.nc)) o.nc = av.nc;
   if (typeof av.nf === 'string' && Object.prototype.hasOwnProperty.call(NFONT, av.nf)) o.nf = av.nf;
   if (typeof av.fx === 'string' && Object.prototype.hasOwnProperty.call(FX, av.fx)) o.fx = av.fx;
+  if (Number.isInteger(av.ti) && av.ti >= 0 && av.ti <= 9) o.ti = av.ti;
   return o;
 }
 function avatar(av, size){
@@ -623,7 +637,7 @@ const CHECK = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke=
 
 // ---------- profile ----------
 let P = Object.assign({name:'', av:{p:'boy'}, xp:0, coins:0, games:0, wins:0, badges:[], day:null, dstreak:0, seen:[], lastE:0, rt:1000, best:0, wk:'', wkPts:0, owned:[], bg:'bg_default'}, store.get('mmt-profile', {}));
-P.av = cleanAv(P.av); if (!Array.isArray(P.owned)) P.owned=[];
+P.av = cleanAv(P.av); if (!Array.isArray(P.owned)) P.owned=[]; syncTitle();
 if (!P.bgv){ // v2: Teal Glow + Royal Velvet became the free default; refund anyone who bought them
   const refund = {bg_teal:400, bg_velvet:500};
   for (const k of Object.keys(refund)) if (P.owned.includes(k)){ P.coins = (P.coins||0) + refund[k]; P.owned = P.owned.filter(x=>x !== k); }
@@ -652,8 +666,8 @@ if (!P.avv){ // v2: picture avatars replaced the old icon avatars in the shop; r
   P.avv = 2;
 } if (!Array.isArray(P.badges)) P.badges=[]; if (!Array.isArray(P.seen)) P.seen=[];
 function saveP(){ store.set('mmt-profile', P); }
-function levelInfo(xp){ let L=1, need=200, acc=0; while (xp >= acc+need){ acc+=need; L++; need=200+100*(L-1); } return {L, into:xp-acc, need, title:TITLES[Math.min(TITLES.length-1, Math.floor((L-1)/3))]}; }
-function nextTitle(L){ const i = Math.floor((L-1)/3); return i+1 < TITLES.length ? {t:TITLES[i+1], at:(i+1)*3+1} : null; }
+function levelInfo(xp){ let L=1, need=200, acc=0; while (xp >= acc+need){ acc+=need; L++; need=200+100*(L-1); } return {L, into:xp-acc, need, title:TITLES[topTitle(L)].n}; }
+function nextTitle(L){ const i = topTitle(L); return i+1 < TITLES.length ? {t:TITLES[i+1].n, at:TITLES[i+1].L} : null; }
 
 // ---------- screens ----------
 let screen = '';
@@ -663,7 +677,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 // profile screen
 let draftAv = P.av;
 function profileAvIds(){ return FREE_AV.concat(PIC_AV.map(a=>a[0]).filter(id=>P.owned.includes(id))); }
-function keepLook(base){ const o = Object.assign({}, base); if (P.av.pet) o.pet = P.av.pet; if (P.av.nc) o.nc = P.av.nc; if (P.av.nf) o.nf = P.av.nf; if (P.av.fx) o.fx = P.av.fx; return o; }
+function keepLook(base){ const o = Object.assign({}, base); if (P.av.pet) o.pet = P.av.pet; if (P.av.nc) o.nc = P.av.nc; if (P.av.nf) o.nf = P.av.nf; if (P.av.fx) o.fx = P.av.fx; if (Number.isInteger(P.av.ti)) o.ti = P.av.ti; return o; }
 function renderProfile(){
   $('#playerId').textContent = UID ? `Player ID: ${UID}` : '';
   $('#nameInput').value = P.name;
@@ -676,9 +690,14 @@ function renderProfile(){
   g.append(h('button', {class:'tile', 'aria-label':'Get more avatars in the shop', style:'border:1.5px dashed #3A3150;color:#A49DB5;font:600 12px Inter,sans-serif', onclick:()=>openShop('avatars', 'profile')}, 'Shop'));
   renderProfileSel();
 }
+let draftPick = null;
 function renderProfileSel(){
   $('#avPreview').replaceChildren(withPet(draftAv, 104, 60, myRk()));
   [...$('#avGrid').children].forEach(b=>{ if (b.dataset.id) b.setAttribute('aria-pressed', String(!draftAv.img && draftAv.p===b.dataset.id)); });
+  const L = levelInfo(P.xp).L, tl = $('#titleList'); tl.replaceChildren();
+  TITLES.forEach((t, i)=>{ const open = L >= t.L, on = draftAv.ti === i;
+    tl.append(h('button', {class:'ttl' + (on ? ' on' : ''), disabled:!open, 'aria-pressed':String(on), onclick:()=>{ draftAv = Object.assign({}, draftAv, {ti:i}); draftPick = true; renderProfileSel(); }},
+      h('span', {style:'font-size:20px;width:26px;text-align:center'}, open ? t.e : '🔒'), h('span', {style:'flex:1;text-align:left'}, t.n), h('span', {class:'small', style:'opacity:.8'}, on ? 'Using' : open ? '' : `Level ${t.L}`))); });
 }
 $('#photoInput').addEventListener('change', e=>{
   const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -699,7 +718,7 @@ $('#photoInput').addEventListener('change', e=>{
 $('#saveProfile').addEventListener('click', ()=>{
   const n = $('#nameInput').value; if (!n.trim()){ toast('Pick an in-game name first.'); $('#nameInput').focus(); return; }
   if (cleanName(n) !== cleanNameRaw(n)){ toast('That name is not allowed. Please pick another one.'); $('#nameInput').focus(); return; }
-  P.name = cleanName(n); P.av = cleanAv(draftAv); saveP();
+  P.name = cleanName(n); P.av = cleanAv(draftAv); if (draftPick) P.tiPick = true; draftPick = null; syncTitle(); saveP();
   if (R) pres({n:P.name, av:P.av});
   if (CR) chatPres();
   if (P.games > 0) writeRank();
@@ -719,11 +738,11 @@ function renderHome(){
   $('#homeName').replaceChildren(h('span', {style:nameCss(P.av)}, P.name)); $('#homeName').style.cssText = 'font-size:22px;font-weight:700';
   $('#homeStreak').textContent = P.dstreak; $('#homeCoins').textContent = P.coins.toLocaleString('en');
   const li = levelInfo(P.xp);
-  $('#homeLevel').textContent = `Level ${li.L} · ${li.title}`;
+  $('#homeLevel').textContent = `Level ${li.L}`; $('#homeTitle').textContent = avTitle(P.av);
   $('#homeXp').textContent = `${li.into.toLocaleString('en')} / ${li.need.toLocaleString('en')} XP`;
   $('#homeBar').style.width = Math.round(100*li.into/li.need)+'%';
   const nt = nextTitle(li.L);
-  $('#homeNext').textContent = nt ? `${(li.need-li.into).toLocaleString('en')} XP to level ${li.L+1} · ${nt.t} at level ${nt.at}` : `${(li.need-li.into).toLocaleString('en')} XP to level ${li.L+1}`;
+  $('#homeNext').textContent = nt ? `${(li.need-li.into).toLocaleString('en')} XP to level ${li.L+1} · new title at level ${nt.at}` : `${(li.need-li.into).toLocaleString('en')} XP to level ${li.L+1}`;
   $('#stGames').textContent = P.games; $('#stWins').textContent = P.wins; $('#stBadges').textContent = P.badges.length;
   const bl = $('#badgeList'); bl.replaceChildren();
   for (const b of P.badges) if (BADGES[b]) bl.append(badgeRow(b));
@@ -914,7 +933,7 @@ function renderLobby(){
     if (!p){ seats.append(h('div', {class:'seat empty'}, h('span', {class:'av', style:'width:44px;height:44px;border:1.5px dashed #3A3150'}), 'Waiting for a player…')); continue; }
     const pr = p.presence || {};
     seats.append(h('div', {class:'seat'}, withPet(pr.av, 44, 26, pr.rk),
-      h('span', {class:'col', style:'flex:1;gap:2px;min-width:0'}, h('span', {class:'nm', style:nameCss(pr.av)}, pr.n ? cleanName(pr.n) : 'Joining…'),
+      h('span', {class:'col', style:'flex:1;gap:2px;min-width:0'}, h('span', {class:'nm', style:nameCss(pr.av)}, pr.n ? cleanName(pr.n) : 'Joining…'), avTitle(pr.av) ? h('span', {class:'small', style:'color:#FFD23F;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'}, avTitle(pr.av)) : null,
         h('span', {class:'small muted'}, `${RANKS[rkIdx(pr.rk)].n} · Rating ${Math.round(num(pr.rt,0,4000,1000))}`)),
       p.peer === hostPeer && !solo ? h('span', {class:'tag', style:'background:#FFD23F;color:#2B1A00'}, 'Host') : null,
       p.sameTab ? h('span', {class:'tag', style:'background:rgba(255,255,255,.9);color:#2A1A5E'}, 'You') : null,
@@ -1026,7 +1045,7 @@ function giveRewards(g){
   const coins = correct*5 + (multi ? ([0,50,25,10][rank]||0) : 0);
   const today = new Date().toISOString().slice(0,10), yest = new Date(Date.now()-864e5).toISOString().slice(0,10);
   P.dstreak = P.day === today ? P.dstreak : P.day === yest ? P.dstreak + 1 : 1; P.day = today;
-  P.xp += xp; P.coins += coins; P.games++; if (multi && rank === 1) P.wins++;
+  P.xp += xp; P.coins += coins; P.games++; syncTitle(); if (multi && rank === 1) P.wins++;
   const earned = [];
   const add = b => { if (!P.badges.includes(b)){ P.badges.push(b); earned.push(b); } };
   if (correct === n) add('perfect'); if (multi && rank === 1) add('champ'); if ((g.mx[myPeer]||0) >= 5) add('fire'); if (g.fast[myPeer]) add('speed'); if (P.games >= 10) add('regular');
@@ -1077,7 +1096,11 @@ function renderFinal(){
     const a = rw.after, up = a.L > rw.before.L;
     const bar = h('div', {class:'bar'}, h('div', {style:`width:${Math.round(100*a.into/a.need)}%`}));
     $('#finalLevel').replaceChildren(
-      h('div', {class:'between'}, h('span', {class:'disp', style:'font-weight:700;font-size:17px'}, up ? `Level up! Level ${a.L} · ${a.title}` : `Level ${a.L} · ${a.title}`), h('span', {class:'small muted'}, `${a.into}/${a.need} XP`)), bar);
+      h('div', {class:'between'}, h('span', {class:'disp', style:'font-weight:700;font-size:17px'}, up ? `Level up! Level ${a.L}` : `Level ${a.L}`), h('span', {class:'small muted'}, `${a.into}/${a.need} XP`)), bar);
+    if (topTitle(a.L) > topTitle(rw.before.L)){ const tn = TITLES[topTitle(a.L)];
+      $('#finalLevel').append(h('div', {class:'row', style:'gap:10px;margin-top:6px'}, h('span', {style:'font-size:30px;line-height:1'}, tn.e),
+        h('span', {class:'col', style:'gap:2px;flex:1'}, h('b', {class:'disp', style:'font-size:16px;color:#FFD23F'}, 'New title unlocked!'), h('span', {class:'small'}, tn.n))));
+      toast(`New title: ${tn.e} ${tn.n}`); }
     { const ra = RANKS[rkIdx(rw.rkAfter)], up2 = rw.rkAfter > rw.rkBefore, d = rw.rtAfter - rw.rtBefore;
       $('#finalLevel').append(h('div', {class:'row', style:'gap:10px;margin-top:6px'}, emblem(rw.rkAfter, 40),
         h('span', {class:'col', style:'gap:2px;flex:1'},
@@ -1206,7 +1229,7 @@ function renderRankCard(){
 function renderRanks(){
   document.querySelectorAll('#rankSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.t === rankTab)));
   const val = r => rankTab === 'wk' ? `${r.wkPts.toLocaleString('en')} pts` : rankTab === 'xp' ? `${r.xp.toLocaleString('en')} XP` : r.rt.toLocaleString('en');
-  const sub = r => rankTab === 'rt' ? `${RANKS[rankOf(r.xp, r.games)].n} · ${r.wins} win${r.wins===1?'':'s'}` : `Level ${levelInfo(r.xp).L} · ${RANKS[rankOf(r.xp, r.games)].n}`;
+  const sub = r => (avTitle(r.av) || RANKS[rankOf(r.xp, r.games)].n) + (rankTab === 'rt' ? ` · ${r.wins} win${r.wins===1?'':'s'}` : ` · Level ${levelInfo(r.xp).L}`);
   const row = (r, i, me) => h('div', {class:'rrow' + (me ? ' me' : '')},
     h('span', {class:'rpos', style: i < 3 ? `color:${['#F5B841','#C9D1E0','#E0A27A'][i]}` : ''}, i >= 0 ? i+1 : '–'),
     framed(avatar(r.av, 36), rankOf(r.xp, r.games), 36),
