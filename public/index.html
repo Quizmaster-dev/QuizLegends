@@ -111,7 +111,9 @@ input.code{font:800 30px 'Bricolage Grotesque',sans-serif;letter-spacing:.3em;te
 .mixcats button:disabled{cursor:default}
 .mixcats button:disabled[aria-pressed=false]{opacity:.55}
 #catSeg button{font-size:13px;padding:0 2px}
-#shopSeg button{font-size:12px;padding:0 1px}
+#shopSeg button{font-size:13px;padding:0 2px}
+.vcprev{width:72px;height:72px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:38px;background:radial-gradient(circle at 50% 35%,var(--vc1),var(--vc2));box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+.vccv{position:fixed;inset:0;width:100vw;height:100vh;z-index:9000;pointer-events:none}
 .screen h1,.screen > p,.screen label,.screen > .between .small,.screen > .row .small,#homeName,.codebox,.screen > span.small{text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.35)}
 #s-home > .between .small.muted{color:#fff!important;opacity:.85}
 #shopGrid .price{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:#2A2012;color:var(--gold);display:inline-flex;gap:4px;align-items:center}
@@ -352,8 +354,8 @@ input[type=text]:focus{border-color:#FFD23F;outline:none;box-shadow:0 0 0 3px rg
 <section class="screen" id="s-shop">
   <div class="between"><div class="row"><button class="iconbtn" id="shopBack" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Shop</h1></div>
     <span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B841" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"/></svg><span id="shopCoins">0</span><span class="sr">coins</span></span></div>
-  <div class="seg" style="grid-template-columns:1fr .78fr 1.42fr .95fr 1fr" role="group" aria-label="Shop section" id="shopSeg">
-    <button data-k="avatars">Avatars</button><button data-k="pets">Pets</button><button data-k="backgrounds">Backgrounds</button><button data-k="names">Names</button><button data-k="effects">Effects</button>
+  <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px" role="group" aria-label="Shop section" id="shopSeg">
+    <button data-k="avatars">Avatars</button><button data-k="pets">Pets</button><button data-k="backgrounds">Backgrounds</button><button data-k="names">Names</button><button data-k="effects">Effects</button><button data-k="victory">🏆 Victory</button>
   </div>
   <p class="small muted" id="shopHint"></p>
   <div id="shopGrid" style="display:grid;gap:10px"></div>
@@ -593,6 +595,79 @@ const FX = {};
  ['rainbow','Rainbow Prism',450],['storm','Electric Storm',500],['fire','Fire Crown',550],['cosmic','Cosmic Orbit',600],['shadow','Shadow Magic',700]]
  .forEach(([k,n,$])=>{ FX['fx_'+k] = {n, $, pic:`assets/fx/${k}.webp`, thumb:`assets/fx/${k}-t.webp`}; });
 const FX_LIST = ['fx_none', ...Object.keys(FX)];
+const VC = {
+  vc_basic:{n:'Party Popper', $:0, e:'🎉', c:['#3A2D6B','#1A1430']},
+  vc_confetti:{n:'Confetti Storm', $:400, e:'🎊', c:['#FF7AB6','#7A2D8F']},
+  vc_hearts:{n:'Heart Rain', $:400, e:'💖', c:['#FF6B9A','#6B1E3C']},
+  vc_snow:{n:'Snowstorm', $:450, e:'❄️', c:['#BFE6FF','#2B4A75']},
+  vc_balloons:{n:'Balloon Party', $:500, e:'🎈', c:['#FF8A65','#6A2A1A']},
+  vc_coins:{n:'Coin Shower', $:600, e:'🪙', c:['#FFD23F','#7A5200']},
+  vc_stars:{n:'Shooting Stars', $:700, e:'🌠', c:['#8EC5FF','#1C2366']},
+  vc_fireworks:{n:'Fireworks', $:800, e:'🎆', c:['#B46BFF','#1A1240']},
+  vc_trophy:{n:'Golden Trophy', $:1500, e:'🏆', c:['#FFE27A','#8A5A00']}
+};
+const VC_LIST = Object.keys(VC);
+function myVc(){ return P.av && VC[P.av.vc] ? P.av.vc : 'vc_basic'; }
+let vcRun = null;
+function celebrate(id){
+  id = VC[id] ? id : 'vc_basic';
+  if (vcRun) vcRun.stop();
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cv = h('canvas', {class:'vccv', 'aria-hidden':'true'}); document.body.append(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W*dpr; cv.height = H*dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  const R = Math.random, P2 = [], DUR = reduce ? 1800 : 4600, t0 = performance.now();
+  const pal = {vc_basic:['#FFD23F','#FF7AB6','#5BE7C4','#8B7CFF'], vc_confetti:['#FFD23F','#FF5468','#5BE7C4','#8B7CFF','#FF9F1C','#FFFFFF'], vc_fireworks:['#FFD23F','#FF5468','#5BE7C4','#B46BFF','#8EC5FF']}[id] || ['#FFD23F','#FF7AB6','#5BE7C4'];
+  const add = o => P2.push(Object.assign({x:W/2, y:H, vx:0, vy:0, g:0, r:0, vr:0, s:6, life:1e9, born:0, c:pal[0]}, o));
+  const burst = (bx, by, n, sp, ttl, born, cols) => { for (let i = 0; i < n; i++){ const a = R()*Math.PI*2, v = sp*(.35 + R()*.65); add({k:'spark', x:bx, y:by, vx:Math.cos(a)*v, vy:Math.sin(a)*v, g:.05, s:2.2 + R()*2.3, life:ttl, born, c:cols[i % cols.length]}); } };
+  if (id === 'vc_basic') for (let i = 0; i < 70; i++) add({k:'conf', x:W/2 + (R()-.5)*60, y:H*.72, vx:(R()-.5)*9, vy:-7 - R()*8, g:.22, r:R()*6, vr:(R()-.5)*.3, s:6 + R()*5, c:pal[i % 4]});
+  if (id === 'vc_confetti') for (let i = 0; i < 220; i++){ const left = i % 2 === 0; add({k:'conf', x:left ? -10 : W + 10, y:H*.75, vx:(left ? 1 : -1)*(3 + R()*8), vy:-8 - R()*9, g:.14, r:R()*6, vr:(R()-.5)*.35, s:6 + R()*7, c:pal[i % pal.length], born:(i % 5)*380}); }
+  if (id === 'vc_hearts') for (let i = 0; i < 70; i++) add({k:'heart', x:R()*W, y:-30 - R()*H*.8, vx:(R()-.5)*.6, vy:1.6 + R()*2.4, s:10 + R()*16, w:R()*6, c:['#FF5C8A','#FF8FB1','#FF3D6E','#FFC2D4'][i % 4]});
+  if (id === 'vc_snow') for (let i = 0; i < 140; i++) add({k:'snow', x:R()*W, y:-20 - R()*H, vx:-.6 + R()*1.2, vy:1 + R()*2.2, s:3 + R()*6, w:R()*6, r:R()*6, vr:(R()-.5)*.04, c:'#FFFFFF'});
+  if (id === 'vc_balloons') for (let i = 0; i < 26; i++) add({k:'balloon', x:R()*W, y:H + 40 + R()*H*.7, vx:0, vy:-(1.6 + R()*2), s:18 + R()*12, w:R()*6, c:['#FF5468','#FFD23F','#5BE7C4','#8B7CFF','#FF9F1C','#FF7AB6'][i % 6]});
+  if (id === 'vc_coins') for (let i = 0; i < 90; i++) add({k:'coin', x:R()*W, y:-30 - R()*H*1.1, vx:(R()-.5)*.8, vy:2.5 + R()*3.5, g:.03, s:9 + R()*8, r:R()*6, vr:.08 + R()*.12});
+  if (id === 'vc_stars') for (let i = 0; i < 34; i++) add({k:'star', x:R()*W*1.3, y:-40 - R()*H*.5, vx:-(5 + R()*5), vy:4 + R()*4, s:2 + R()*2.5, born:R()*3200, life:1600, c:['#FFFFFF','#BFE6FF','#FFE27A'][i % 3]});
+  if (id === 'vc_fireworks') for (let i = 0; i < 10; i++) add({k:'rocket', x:W*(.12 + R()*.76), y:H + 10, vy:-(10 + R()*4), g:.12, born:i*360, life:2600, ty:H*(.18 + R()*.3), c:pal[i % pal.length], fired:false});
+  if (id === 'vc_trophy'){ add({k:'trophy', born:0}); for (let i = 0; i < 120; i++) add({k:'conf', x:R()*W, y:-20 - R()*H*.6, vx:(R()-.5)*2, vy:2 + R()*3, g:.04, r:R()*6, vr:(R()-.5)*.3, s:5 + R()*6, c:['#FFD23F','#FFE27A','#F5B841','#FFFFFF'][i % 4], born:300}); }
+  const heart = (cx, cy, sz) => { x.beginPath(); x.moveTo(cx, cy + sz*.3); x.bezierCurveTo(cx - sz, cy - sz*.4, cx - sz*.4, cy - sz*1.1, cx, cy - sz*.45); x.bezierCurveTo(cx + sz*.4, cy - sz*1.1, cx + sz, cy - sz*.4, cx, cy + sz*.3); x.fill(); };
+  let raf = 0, stopped = false;
+  const stop = () => { if (stopped) return; stopped = true; cancelAnimationFrame(raf); cv.remove(); if (vcRun && vcRun.stop === stop) vcRun = null; };
+  const frame = now => {
+    const t = now - t0; x.clearRect(0, 0, W, H);
+    const fade = t > DUR - 700 ? Math.max(0, (DUR - t)/700) : 1;
+    for (const q of P2){
+      const age = t - q.born; if (age < 0 || age > q.life) continue;
+      q.vy += q.g; q.x += q.vx; q.y += q.vy; q.r += q.vr;
+      x.globalAlpha = fade * (q.k === 'spark' ? Math.max(0, 1 - age/q.life) : 1);
+      x.fillStyle = q.c;
+      if (q.k === 'conf'){ x.save(); x.translate(q.x, q.y); x.rotate(q.r); x.fillRect(-q.s/2, -q.s/4, q.s, q.s/2); x.restore(); }
+      else if (q.k === 'spark'){ x.beginPath(); x.arc(q.x, q.y, q.s, 0, 7); x.fill(); }
+      else if (q.k === 'heart'){ q.x += Math.sin(t/400 + q.w)*.6; heart(q.x, q.y, q.s); }
+      else if (q.k === 'snow'){ q.x += Math.sin(t/700 + q.w)*.5; x.save(); x.translate(q.x, q.y); x.rotate(q.r); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.4; for (let a = 0; a < 3; a++){ x.rotate(Math.PI/3); x.beginPath(); x.moveTo(-q.s, 0); x.lineTo(q.s, 0); x.stroke(); } x.restore(); }
+      else if (q.k === 'balloon'){ q.x += Math.sin(t/600 + q.w)*.7; x.beginPath(); x.ellipse(q.x, q.y, q.s*.8, q.s, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(q.x - q.s*.3, q.y - q.s*.35, q.s*.18, q.s*.28, -.5, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(q.x, q.y + q.s); x.quadraticCurveTo(q.x + 6*Math.sin(t/300 + q.w), q.y + q.s*1.8, q.x, q.y + q.s*2.6); x.stroke(); }
+      else if (q.k === 'coin'){ const sq = Math.abs(Math.cos(q.r)); const gr = x.createRadialGradient(q.x - q.s*.3, q.y - q.s*.3, 1, q.x, q.y, q.s); gr.addColorStop(0, '#FFF3B0'); gr.addColorStop(.6, '#FFD23F'); gr.addColorStop(1, '#B07A00'); x.fillStyle = gr; x.beginPath(); x.ellipse(q.x, q.y, q.s*Math.max(.15, sq), q.s, 0, 0, 7); x.fill(); }
+      else if (q.k === 'star'){ const tl = 14; x.strokeStyle = q.c; x.lineWidth = q.s; x.lineCap = 'round'; const gr = x.createLinearGradient(q.x, q.y, q.x - q.vx*tl, q.y - q.vy*tl); gr.addColorStop(0, q.c); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.strokeStyle = gr; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x - q.vx*tl, q.y - q.vy*tl); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(q.x, q.y, q.s*1.4, 0, 7); x.fill(); }
+      else if (q.k === 'rocket'){ if (!q.fired){ x.beginPath(); x.arc(q.x, q.y, 2.5, 0, 7); x.fill(); if (q.y <= q.ty || q.vy >= 0){ q.fired = true; burst(q.x, q.y, 90, 7, 1700, t, [q.c, '#FFFFFF', pal[(pal.indexOf(q.c)+2) % pal.length]]); } } }
+      else if (q.k === 'trophy'){ const k = Math.min(1, age/600), sc = .4 + .6*(1 - Math.pow(1 - k, 3)), cx = W/2, cy = H*.38; x.save(); x.translate(cx, cy); x.rotate(t/2500); for (let i = 0; i < 12; i++){ x.rotate(Math.PI/6); x.fillStyle = 'rgba(255,226,122,.16)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(-30, -Math.max(W, H)); x.lineTo(30, -Math.max(W, H)); x.fill(); } x.restore(); x.font = `${Math.round(120*sc)}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = fade; x.fillText('🏆', cx, cy); }
+    }
+    x.globalAlpha = 1;
+    if (t < DUR) raf = requestAnimationFrame(frame); else stop();
+  };
+  raf = requestAnimationFrame(frame);
+  vcRun = {stop};
+}
+let vcPlayedE = 0;
+function playWinCelebration(){
+  if (!G || G.ph !== 'end' || vcPlayedE === G.e) return;
+  const rk = ranking(G), multi = G.pl.length > 1; if (!rk.length) return;
+  let id = null;
+  if (multi){ const w = rk[0].p; id = w === myPeer ? myVc() : (playerAv(w) && VC[playerAv(w).vc] ? playerAv(w).vc : 'vc_basic'); }
+  else if (G.pl.includes(myPeer) && (G.cnt[myPeer]||0) >= Math.ceil(G.ids.length*.7)) id = myVc();
+  if (!id) return;
+  vcPlayedE = G.e;
+  const go = (tries) => { if (adShowing && tries < 120) return setTimeout(()=>go(tries+1), 500); if (screen === 'final') celebrate(id); };
+  setTimeout(()=>go(0), 900);
+}
 function addFx(el, av, size){
   const f = av && typeof av === 'object' && typeof av.fx === 'string' && Object.prototype.hasOwnProperty.call(FX, av.fx) ? FX[av.fx] : null;
   if (!f) return el;
@@ -664,6 +739,7 @@ function cleanAv(av){
   if (typeof av.nf === 'string' && Object.prototype.hasOwnProperty.call(NFONT, av.nf)) o.nf = av.nf;
   if (typeof av.fx === 'string' && Object.prototype.hasOwnProperty.call(FX, av.fx)) o.fx = av.fx;
   if (Number.isInteger(av.ti) && av.ti >= 0 && av.ti <= 10) o.ti = av.ti;
+  if (typeof av.vc === 'string' && Object.prototype.hasOwnProperty.call(VC, av.vc) && av.vc !== 'vc_basic') o.vc = av.vc;
   return o;
 }
 function avatar(av, size){
@@ -800,13 +876,14 @@ function nextTitle(L){ const i = topTitle(L), nx = TITLES[i+1]; return nx && !nx
 
 // ---------- screens ----------
 let screen = '';
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+id)); screen=id; window.scrollTo(0,0); updateFab(); if (typeof applyBg === 'function') try { applyBg(); } catch(e){} }
+function stopVc(){ if (vcRun) vcRun.stop(); }
+function show(id){ if (id !== screen) stopVc(); document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+id)); screen=id; window.scrollTo(0,0); updateFab(); if (typeof applyBg === 'function') try { applyBg(); } catch(e){} }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{ show(b.dataset.go); if(b.dataset.go==='home') renderHome(); }));
 
 // profile screen
 let draftAv = P.av;
 function profileAvIds(){ return FREE_AV.concat(PIC_AV.map(a=>a[0]).filter(id=>P.owned.includes(id))); }
-function keepLook(base){ const o = Object.assign({}, base); if (P.av.pet) o.pet = P.av.pet; if (P.av.nc) o.nc = P.av.nc; if (P.av.nf) o.nf = P.av.nf; if (P.av.fx) o.fx = P.av.fx; if (Number.isInteger(P.av.ti)) o.ti = P.av.ti; return o; }
+function keepLook(base){ const o = Object.assign({}, base); if (P.av.pet) o.pet = P.av.pet; if (P.av.nc) o.nc = P.av.nc; if (P.av.nf) o.nf = P.av.nf; if (P.av.fx) o.fx = P.av.fx; if (Number.isInteger(P.av.ti)) o.ti = P.av.ti; if (P.av.vc) o.vc = P.av.vc; return o; }
 function renderProfile(){
   $('#playerId').textContent = UID ? `Player ID: ${UID}` : '';
   $('#nameInput').value = P.name;
@@ -1298,6 +1375,7 @@ function giveRewards(g){
 }
 function renderFinal(){
   if (!G || !G.pl) return;
+  playWinCelebration();
   const rk = ranking(G), multi = G.pl.length > 1, me = rk.findIndex(r=>r.p===myPeer) + 1;
   $('#finalTitle').textContent = !G.pl.includes(myPeer) ? 'Final standings' : !multi ? `${G.cnt[myPeer]||0} of ${G.ids.length} right` : me === 1 ? (G.mode === 'tr' ? '🏆 Tournament champion!' : 'You won!') : `You came ${ordinal(me)}`;
   const pod = $('#podium'); pod.replaceChildren(); pod.classList.toggle('hide', !multi);
@@ -1515,7 +1593,7 @@ $('#rankCard').addEventListener('click', ()=>{ show('ranks'); renderRanks(); });
       if (num(d.xp,0,1e9,0) > P.xp){
         P.xp = num(d.xp,0,1e9,0); P.coins = num(d.coins,0,1e9,0); P.wins = Math.max(P.wins, num(d.wins,0,1e6,0));
         P.games = Math.max(P.games, num(d.games,0,1e6,0)); P.rt = Math.round(num(d.rt,0,4000,1000)); P.best = Math.max(P.best||0, num(d.best,0,1e6,0));
-        if (Array.isArray(d.owned)) for (const o of d.owned) if (typeof o === 'string' && (AV[o] || PETS[o] || NCOL[o] || NFONT[o] || BGS[o] || FX[o]) && !P.owned.includes(o)) P.owned.push(o);
+        if (Array.isArray(d.owned)) for (const o of d.owned) if (typeof o === 'string' && (AV[o] || PETS[o] || NCOL[o] || NFONT[o] || BGS[o] || FX[o] || VC[o]) && !P.owned.includes(o)) P.owned.push(o);
         if (Array.isArray(d.badges)) for (const b of d.badges) if (BADGES[b] && !P.badges.includes(b)) P.badges.push(b);
         if (typeof d.wk === 'string' && d.wk.length < 12){ P.wk = d.wk; P.wkPts = num(d.wkPts,0,1e9,0); }
       }
@@ -1612,6 +1690,7 @@ function itemInfo(kind, id){
   if (kind === 'pets') return id === 'pet_none' ? {n:'No pet', price:0} : {n:PETS[id].n, price:PETS[id].$};
   if (kind === 'names') return id === 'nc_none' ? {n:'White', price:0} : id === 'nf_none' ? {n:'Standard', price:0} : NFONT[id] ? {n:NFONT[id].n, price:NFONT[id].$} : {n:NCOL[id].n, price:NCOL[id].$};
   if (kind === 'effects') return id === 'fx_none' ? {n:'No effect', price:0} : {n:FX[id].n, price:FX[id].$};
+  if (kind === 'victory') return {n:VC[id].n, price:VC[id].$};
   return {n:BGS[id].n, price:BGS[id].$};
 }
 function isOn(kind, id){
@@ -1619,16 +1698,18 @@ function isOn(kind, id){
   if (kind === 'pets') return (P.av.pet || 'pet_none') === id;
   if (kind === 'names') return id.startsWith('nf_') ? (P.av.nf || 'nf_none') === id : (P.av.nc || 'nc_none') === id;
   if (kind === 'effects') return (P.av.fx || 'fx_none') === id;
+  if (kind === 'victory') return myVc() === id;
   return P.bg === id;
 }
 function owns(kind, id){ return itemInfo(kind, id).price === 0 || P.owned.includes(id); }
 function shopIds(kind){
   if (kind === 'avatars') return PIC_AV.map(a=>a[0]);
-  if (kind === 'pets') return PET_LIST; if (kind === 'names') return NC_LIST.concat(NF_LIST); if (kind === 'effects') return FX_LIST; return Object.keys(BGS).filter(k=>!BGS[k].hidden);
+  if (kind === 'pets') return PET_LIST; if (kind === 'names') return NC_LIST.concat(NF_LIST); if (kind === 'effects') return FX_LIST; if (kind === 'victory') return VC_LIST; return Object.keys(BGS).filter(k=>!BGS[k].hidden);
 }
 function preview(kind, id){
   if (kind === 'avatars') return avatar(Object.assign({}, P.av, {img:null, p:id}), 60);
   if (kind === 'pets') return id === 'pet_none' ? h('span', {class:'small muted', style:'height:60px;display:flex;align-items:center'}, 'Just you') : petEl(id, 60);
+  if (kind === 'victory'){ const v = VC[id]; return h('span', {class:'vcprev', style:`--vc1:${v.c[0]};--vc2:${v.c[1]}`}, v.e); }
   if (kind === 'effects'){
     const b = h('span', {class:'fxprev'}, avatar(Object.assign({}, P.av, {fx:null}), 46));
     if (id !== 'fx_none') b.append(h('img', {src:isOn(kind, id) ? FX[id].pic : FX[id].thumb, alt:'', loading:'lazy', decoding:'async'}));
@@ -1647,7 +1728,7 @@ function openShop(tab, from){ shopTab = tab || shopTab; shopFrom = from || scree
 function renderShop(){
   $('#shopCoins').textContent = P.coins.toLocaleString('en');
   document.querySelectorAll('#shopSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.k === shopTab)));
-  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', pets:'A little companion that sits next to your character on your profile, home screen and lobby seat.',  backgrounds:'Backgrounds change the look of your own screen. The free standard look uses Teal Glow for menus and Royal Velvet during games.', effects:'An animated aura around your avatar. It shows on your profile and home screen, and other players see it in the lobby and on the results podium.', names:'Pick a color and a font for your name. Mix any color with any font: other players see it in the lobby, chat and leaderboard.'}[shopTab];
+  $('#shopHint').textContent = {avatars:'Character portraits. Bought avatars appear in your avatar picker, and everyone in your games sees them.', pets:'A little companion that sits next to your character on your profile, home screen and lobby seat.',  backgrounds:'Backgrounds change the look of your own screen. The free standard look uses Teal Glow for menus and Royal Velvet during games.', victory:'Plays on the results screen when you win. Everyone in the game sees the winner\u2019s celebration. Solo: get at least 70% right. Tap an item to preview it.', effects:'An animated aura around your avatar. It shows on your profile and home screen, and other players see it in the lobby and on the results podium.', names:'Pick a color and a font for your name. Mix any color with any font: other players see it in the lobby, chat and leaderboard.'}[shopTab];
   const grid = $('#shopGrid'); grid.style.gridTemplateColumns = shopTab === 'backgrounds' ? 'repeat(2,minmax(0,1fr))' : 'repeat(3,minmax(0,1fr))'; grid.replaceChildren();
   if (confirmId && Date.now() - confirmT > 4000) confirmId = null;
   for (const id of shopIds(shopTab)){
@@ -1669,12 +1750,13 @@ function shopTap(kind, id){
   const info = itemInfo(kind, id);
   if (!owns(kind, id)){
     if (P.coins < info.price){ toast(`You need ${(info.price - P.coins).toLocaleString('en')} more coins. Keep playing!`); return; }
-    if (confirmId !== id || Date.now() - confirmT > 4000){ confirmId = id; confirmT = Date.now(); renderShop(); return; }
+    if (confirmId !== id || Date.now() - confirmT > 4000){ confirmId = id; confirmT = Date.now(); if (kind === 'victory') celebrate(id); renderShop(); return; }
     P.coins -= info.price; P.owned.push(id); confirmId = null; sfx('coin'); toast(`Unlocked ${info.n}!`);
   }
   if (kind === 'avatars') P.av = cleanAv(Object.assign({}, P.av, {img:null, p:id}));
   else if (kind === 'pets') P.av = cleanAv(Object.assign({}, P.av, {pet:id === 'pet_none' ? null : id}));
   else if (kind === 'effects') P.av = cleanAv(Object.assign({}, P.av, {fx:id === 'fx_none' ? null : id}));
+  else if (kind === 'victory'){ P.av = cleanAv(Object.assign({}, P.av, {vc:id})); celebrate(id); }
   else if (kind === 'names') P.av = cleanAv(Object.assign({}, P.av, id.startsWith('nf_') ? {nf:id === 'nf_none' ? null : id} : {nc:id === 'nc_none' ? null : id}));
   else { P.bg = id; applyBg(); }
   saveP(); if (R) pres({av:P.av}); if (CR) chatPres(); if (P.games > 0 || P.owned.length) writeRank();
