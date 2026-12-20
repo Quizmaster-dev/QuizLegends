@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>QuizLegends</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6391098714902649" crossorigin="anonymous" data-ad-frequency-hint="3m" data-adbreak-test="on"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Cinzel:wght@700&family=Creepster&family=Orbitron:wght@700&family=Pacifico&family=Permanent+Marker&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -786,7 +787,7 @@ const ADS = {
   every: 2,            // show an ad after every Nth finished game
   freeGames: 3,        // no ads during a player's first N games
   minGapMin: 3,        // at least this many minutes between two ads
-  adsensePubId: '',    // web: your AdSense publisher ID, e.g. 'ca-pub-1234567890123456'
+  adsensePubId: 'ca-pub-6391098714902649',    // web: your AdSense publisher ID, e.g. 'ca-pub-1234567890123456'
   admobUnitId: '',     // app: your AdMob interstitial ad unit ID
   testAds: true        // true = Google test ads only (no earnings, safe while building)
 };
@@ -795,10 +796,13 @@ function adTestMode(){ try { const q = new URLSearchParams(location.search).get(
 function admobPlugin(){ try { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob || null; } catch(e){ return null; } }
 (function loadWebAds(){
   if (!/^ca-pub-\d{10,20}$/.test(ADS.adsensePubId) || admobPlugin()) return;
-  const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
-  sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS.adsensePubId;
-  sc.setAttribute('data-ad-frequency-hint', ADS.minGapMin + 'm'); if (ADS.testAds) sc.setAttribute('data-adbreak-test', 'on');
-  document.head.append(sc);
+  // The site's <head> may already hold Google's AdSense tag (needed for site verification); only add it if missing.
+  if (!document.querySelector('script[src*="adsbygoogle.js"]')){
+    const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
+    sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS.adsensePubId;
+    sc.setAttribute('data-ad-frequency-hint', ADS.minGapMin + 'm'); if (ADS.testAds) sc.setAttribute('data-adbreak-test', 'on');
+    document.head.append(sc);
+  }
   window.adsbygoogle = window.adsbygoogle || [];
   window.adBreak = window.adConfig = function(o){ window.adsbygoogle.push(o); };
   window.adConfig({preloadAdBreaks:'on', sound:'on', onReady:()=>{ adWebReady = true; }});
